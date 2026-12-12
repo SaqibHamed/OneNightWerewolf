@@ -1,0 +1,504 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "DotGothic16", monospace;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "DotGothic16", monospace;
+
+  --color-ink-950: #090D16;
+  --color-ink-900: #101624;
+  --color-ink-850: #161F31;
+  --color-ink-800: #1D283E;
+  --color-washi: #F3EFE6;
+  --color-moon-muted: #9AA6BC;
+  --color-gold: #D6B26E;
+  --color-gold-dim: #9C7E46;
+  --color-crimson: #C93B34;
+  --color-crimson-hover: #DC4A43;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-ink-950);
+    color: var(--color-washi);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-ink-950);
+    color: var(--color-washi);
+    letter-spacing: 0.005em;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+/*
+ * Authentic PDF-inspired Pixel Boxes & Buttons with Inward-Stepped Corners
+ * (Ecken mit innerem Versatz) and continuous 2px pixel borders along all 12 edges.
+ */
+.pixel-box,
+.pixel-btn {
+  position: relative;
+  isolation: isolate;
+  --notch: 10px;
+  --px-border: rgba(214, 178, 110, 0.42);
+  --px-bg: #101624;
+  background-color: var(--px-border);
+  clip-path: polygon(
+    var(--notch) 0, calc(100% - var(--notch)) 0,
+    calc(100% - var(--notch)) var(--notch), 100% var(--notch),
+    100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)),
+    calc(100% - var(--notch)) 100%, var(--notch) 100%,
+    var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch)),
+    0 var(--notch), var(--notch) var(--notch)
+  );
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.pixel-box::before,
+.pixel-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--px-bg);
+  clip-path: polygon(
+    var(--notch) 0, calc(100% - var(--notch)) 0,
+    calc(100% - var(--notch)) var(--notch), 100% var(--notch),
+    100% calc(100% - var(--notch)), calc(100% - var(--notch)) calc(100% - var(--notch)),
+    calc(100% - var(--notch)) 100%, var(--notch) 100%,
+    var(--notch) calc(100% - var(--notch)), 0 calc(100% - var(--notch)),
+    0 var(--notch), var(--notch) var(--notch)
+  );
+  transition: background-color 160ms ease;
+}
+
+.pixel-box {
+  --notch: 12px;
+}
+
+.pixel-box-gold {
+  --px-border: #D6B26E;
+  --px-bg: #101624;
+}
+
+.pixel-box-crimson {
+  --px-border: #C93B34;
+  --px-bg: #101624;
+}
+
+.pixel-box-emerald {
+  --px-border: #34D399;
+  --px-bg: #101624;
+}
+
+.pixel-box-blue {
+  --px-border: #38BDF8;
+  --px-bg: #101624;
+}
+
+.pixel-btn {
+  --notch: 7px;
+  --px-border: rgba(229, 214, 179, 0.32);
+  --px-bg: #101624;
+  cursor: pointer;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  --px-border: #D6B26E;
+  --px-bg: #182234;
+}
+
+.pixel-btn-primary {
+  --notch: 8px;
+  --px-border: #F2726B;
+  --px-bg: #C93B34;
+  color: #F3EFE6;
+}
+
+.pixel-btn-primary:hover:not(:disabled) {
+  --px-border: #FCA5A5;
+  --px-bg: #DC4A43;
+}
+
+.pixel-btn-gold {
+  --notch: 8px;
+  --px-border: #F5E1B0;
+  --px-bg: #D6B26E;
+  color: #090D16;
+}
+
+.pixel-btn-gold:hover:not(:disabled) {
+  --px-border: #FFF2D0;
+  --px-bg: #E2C285;
+}
+
+.pixel-btn-outline-gold {
+  --notch: 8px;
+  --px-border: #D6B26E;
+  --px-bg: #101624;
+  color: #F3EFE6;
+}
+
+.pixel-btn-outline-gold:hover:not(:disabled) {
+  --px-border: #F0D69A;
+  --px-bg: #182234;
+}
+
+.pixel-btn-active {
+  --px-border: #D6B26E;
+  --px-bg: #1D2B44;
+  color: #F3EFE6;
+}
+
+.pixel-btn-cyan {
+  --notch: 8px;
+  --px-border: #38BDF8;
+  --px-bg: #0E2238;
+  color: #E0F2FE;
+}
+
+.pixel-btn-cyan:hover:not(:disabled) {
+  --px-border: #7DD3FC;
+  --px-bg: #153150;
+}
+
+.pixel-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/*
+ * Gnosia Mode Bright Sci-Fi Theme:
+ * - Luminous light-blue & white gradient backdrop
+ * - Dosis (Book 400) typography throughout
+ * - Top-left & bottom-right chamfered (beveled) frames & buttons
+ * - Crisp double-line border along all 6 polygon edges including diagonals
+ */
+.theme-gnosia {
+  --font-display: "Dosis", sans-serif;
+  --font-sans: "Dosis", sans-serif;
+  --font-mono: "Dosis", sans-serif;
+  font-family: "Dosis", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: #0F2440;
+  background: linear-gradient(
+    155deg,
+    #CBE8FF 0%,
+    #EAF6FF 36%,
+    #FFFFFF 66%,
+    #D4EEFF 100%
+  );
+  background-attachment: fixed;
+}
+
+.theme-gnosia h1,
+.theme-gnosia h2,
+.theme-gnosia h3,
+.theme-gnosia .font-display,
+.theme-gnosia .font-mono {
+  font-family: "Dosis", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.theme-gnosia .pixel-box {
+  --bevel: 22px;
+  --bevel-in: 16px;
+  --px-bg: rgba(255, 255, 255, 0.92);
+  --px-border: #0284C7;
+  --px-border-soft: rgba(2, 132, 199, 0.42);
+  color: #0F2440;
+  clip-path: polygon(
+    var(--bevel) 0,
+    100% 0,
+    100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%,
+    0 100%,
+    0 var(--bevel)
+  );
+}
+
+.theme-gnosia .pixel-box::before {
+  inset: 2px;
+  z-index: -2;
+  clip-path: polygon(
+    calc(var(--bevel) - 1px) 0,
+    100% 0,
+    100% calc(100% - var(--bevel) + 1px),
+    calc(100% - var(--bevel) + 1px) 100%,
+    0 100%,
+    0 calc(var(--bevel) - 1px)
+  );
+}
+
+.theme-gnosia .pixel-box::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1.5px solid var(--px-border-soft);
+  clip-path: polygon(
+    var(--bevel-in) 0,
+    100% 0,
+    100% calc(100% - var(--bevel-in)),
+    calc(100% - var(--bevel-in)) 100%,
+    0 100%,
+    0 var(--bevel-in)
+  );
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 10.4px,
+      var(--px-border-soft) 10.4px,
+      var(--px-border-soft) 12.1px,
+      transparent 12.1px
+    ),
+    linear-gradient(
+      315deg,
+      transparent 10.4px,
+      var(--px-border-soft) 10.4px,
+      var(--px-border-soft) 12.1px,
+      transparent 12.1px
+    );
+}
+
+.theme-gnosia .pixel-box-gold {
+  --px-bg: rgba(255, 253, 246, 0.94);
+  --px-border: #B87D18;
+  --px-border-soft: rgba(184, 125, 24, 0.45);
+}
+
+.theme-gnosia .pixel-box-crimson {
+  --px-bg: rgba(255, 247, 247, 0.94);
+  --px-border: #C93B34;
+  --px-border-soft: rgba(201, 59, 52, 0.45);
+}
+
+.theme-gnosia .pixel-box-blue {
+  --px-bg: rgba(255, 255, 255, 0.93);
+  --px-border: #0284C7;
+  --px-border-soft: rgba(2, 132, 199, 0.46);
+}
+
+.theme-gnosia .pixel-box-emerald {
+  --px-bg: rgba(244, 255, 250, 0.94);
+  --px-border: #059669;
+  --px-border-soft: rgba(5, 150, 105, 0.45);
+}
+
+.theme-gnosia .pixel-btn {
+  --bevel: 13px;
+  --bevel-in: 9px;
+  --px-bg: #FFFFFF;
+  --px-border: #6FB3E0;
+  --px-btn-inner: rgba(2, 132, 199, 0.28);
+  color: #0F2440;
+  clip-path: polygon(
+    var(--bevel) 0,
+    100% 0,
+    100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%,
+    0 100%,
+    0 var(--bevel)
+  );
+}
+
+.theme-gnosia .pixel-btn:hover:not(:disabled) {
+  --px-bg: #E6F4FF;
+  --px-border: #0284C7;
+}
+
+.theme-gnosia .pixel-btn::before {
+  inset: 2px;
+  z-index: -2;
+  clip-path: polygon(
+    calc(var(--bevel) - 1px) 0,
+    100% 0,
+    100% calc(100% - var(--bevel) + 1px),
+    calc(100% - var(--bevel) + 1px) 100%,
+    0 100%,
+    0 calc(var(--bevel) - 1px)
+  );
+}
+
+.theme-gnosia .pixel-btn::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid var(--px-btn-inner);
+  clip-path: polygon(
+    var(--bevel-in) 0,
+    100% 0,
+    100% calc(100% - var(--bevel-in)),
+    calc(100% - var(--bevel-in)) 100%,
+    0 100%,
+    0 var(--bevel-in)
+  );
+  background-image:
+    linear-gradient(
+      135deg,
+      transparent 5.7px,
+      var(--px-btn-inner) 5.7px,
+      var(--px-btn-inner) 7px,
+      transparent 7px
+    ),
+    linear-gradient(
+      315deg,
+      transparent 5.7px,
+      var(--px-btn-inner) 5.7px,
+      var(--px-btn-inner) 7px,
+      transparent 7px
+    );
+}
+
+.theme-gnosia .pixel-btn-cyan {
+  --px-bg: #0284C7;
+  --px-border: #0369A1;
+  --px-btn-inner: rgba(255, 255, 255, 0.42);
+  color: #FFFFFF;
+}
+
+.theme-gnosia .pixel-btn-cyan:hover:not(:disabled) {
+  --px-bg: #0369A1;
+  --px-border: #075985;
+}
+
+.theme-gnosia .pixel-btn-gold {
+  --px-bg: #D99B26;
+  --px-border: #9E680C;
+  --px-btn-inner: rgba(255, 255, 255, 0.45);
+  color: #090D16;
+}
+
+.theme-gnosia .pixel-btn-gold:hover:not(:disabled) {
+  --px-bg: #E5A935;
+  --px-border: #855608;
+}
+
+.theme-gnosia .pixel-btn-primary {
+  --px-bg: #C93B34;
+  --px-border: #991B1B;
+  --px-btn-inner: rgba(255, 255, 255, 0.4);
+  color: #FFFFFF;
+}
+
+.theme-gnosia .pixel-btn-primary:hover:not(:disabled) {
+  --px-bg: #B91C1C;
+  --px-border: #7F1D1D;
+}
+
+.theme-gnosia .pixel-btn-outline-gold {
+  --px-bg: #FFFFFF;
+  --px-border: #0284C7;
+  --px-btn-inner: rgba(2, 132, 199, 0.35);
+  color: #0F2440;
+}
+
+.theme-gnosia .pixel-btn-outline-gold:hover:not(:disabled) {
+  --px-bg: #E6F4FF;
+  --px-border: #0369A1;
+}
+
+/* Light-surface high-contrast color remapping strictly scoped to Gnosia Mode */
+.theme-gnosia .text-\[\#F3EFE6\] {
+  color: #0F2440;
+}
+.theme-gnosia .text-\[\#E2DDD2\] {
+  color: #1E3A5F;
+}
+.theme-gnosia .text-\[\#B6C0D2\] {
+  color: #365273;
+}
+.theme-gnosia .text-\[\#9AA6BC\] {
+  color: #4C688A;
+}
+.theme-gnosia .text-\[\#D6B26E\] {
+  color: #9A630F;
+}
+.theme-gnosia .text-\[\#38BDF8\] {
+  color: #0284C7;
+}
+.theme-gnosia .text-\[\#7DD3FC\] {
+  color: #0369A1;
+}
+.theme-gnosia .text-\[\#F2726B\] {
+  color: #C93B34;
+}
+
+/* Preserve bright white text/icons inside dark-filled Gnosia CTA buttons */
+.theme-gnosia .pixel-btn-primary,
+.theme-gnosia .pixel-btn-primary *,
+.theme-gnosia .pixel-btn-cyan,
+.theme-gnosia .pixel-btn-cyan * {
+  color: #FFFFFF;
+}
+
+.theme-gnosia .pixel-btn-gold,
+.theme-gnosia .pixel-btn-gold * {
+  color: #090D16;
+}
+
+/* Clean light surfaces for inputs, status chips, and dividers inside Gnosia Mode */
+.theme-gnosia .gnosia-input-box {
+  background-color: #FFFFFF;
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+.theme-gnosia .gnosia-chip-alive {
+  background-color: #E0F2FE;
+  border-color: rgba(2, 132, 199, 0.5);
+  color: #0C4A6E;
+}
+
+.theme-gnosia .gnosia-chip-cold {
+  background-color: #F1F5F9;
+  border-color: rgba(100, 116, 139, 0.4);
+  color: #64748B;
+}
+
+.theme-gnosia .gnosia-chip-dead {
+  background-color: #FEE2E2;
+  border-color: rgba(220, 38, 38, 0.45);
+  color: #B91C1C;
+}
+
+.theme-gnosia .gnosia-row-hover:hover {
+  background-color: rgba(224, 242, 254, 0.75);
+}
+
+.theme-gnosia .divide-\[\#E5D6B3\]\/14 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(2, 132, 199, 0.16);
+}
+
+.theme-gnosia .border-\[\#E5D6B3\]\/16 {
+  border-color: rgba(2, 132, 199, 0.18);
+}
+
+.theme-gnosia .border-\[\#E5D6B3\]\/12 {
+  border-color: rgba(2, 132, 199, 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

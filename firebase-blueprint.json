@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "GnosiaRoom": {
+      "title": "Gnosia Room",
+      "description": "Ephemeral live tabletop room for Gnosia smartphone sync (no PII).",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["LOBBY", "NIGHT", "MORNING", "DAY", "VOTING", "VOTE_TALLY", "POST_VOTE", "OUTCOME", "SUMMARY"]
+        },
+        "nightStep": {
+          "type": "string",
+          "enum": ["NONE", "NIGHT_FALL", "ENGINEER", "PHANTOM_THIEF", "GNOSIA"]
+        },
+        "cycle": {
+          "type": "integer"
+        },
+        "playerCount": {
+          "type": "integer"
+        },
+        "gnosiaCount": {
+          "type": "integer"
+        },
+        "secretPhantomRole": {
+          "type": "string",
+          "enum": ["GUARDIAN_ANGEL", "AC_FOLLOWER"]
+        },
+        "voteRoundKey": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "voteCandidateIds": {
+          "type": "array",
+          "description": "Bounded list (max 8) of slot IDs eligible for the active vote or runoff."
+        },
+        "lastMorningEliminated": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastColdSleepName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "winner": {
+          "type": "string",
+          "enum": ["NONE", "CREW", "GNOSIA"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomId",
+        "phase",
+        "nightStep",
+        "cycle",
+        "playerCount",
+        "gnosiaCount",
+        "secretPhantomRole",
+        "voteRoundKey",
+        "voteCandidateIds",
+        "lastMorningEliminated",
+        "lastColdSleepName",
+        "winner",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GnosiaRoomPlayer": {
+      "title": "Gnosia Room Player",
+      "description": "Player seat in an ephemeral Gnosia room joined via QR code.",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cardRole": {
+          "type": "string",
+          "enum": ["NONE", "werewolf", "fortune_teller", "phantom_thief", "villager"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ALIVE", "COLD_SLEEP", "ELIMINATED"]
+        },
+        "nightActionCycle": {
+          "type": "integer"
+        },
+        "nightTargetId": {
+          "type": "integer"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slotId",
+        "name",
+        "deviceId",
+        "cardRole",
+        "status",
+        "nightActionCycle",
+        "nightTargetId",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "GnosiaRoomVote": {
+      "title": "Gnosia Room Vote",
+      "description": "Single Cold Sleep vote cast from a player's smartphone for a specific vote round.",
+      "type": "object",
+      "properties": {
+        "voteRoundKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voterSlotId": {
+          "type": "integer"
+        },
+        "targetSlotId": {
+          "type": "integer"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "voteRoundKey",
+        "voterSlotId",
+        "targetSlotId",
+        "deviceId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/gnosia_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GnosiaRoom" },
+      "description": "Ephemeral Gnosia tabletop game room keyed by unguessable QR roomId."
+    },
+    "/gnosia_rooms/{roomId}/players/{slotId}": {
+      "schema": { "$ref": "#/entities/GnosiaRoomPlayer" },
+      "description": "Players joined into a Gnosia room (slotId 1..8)."
+    },
+    "/gnosia_rooms/{roomId}/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/GnosiaRoomVote" },
+      "description": "Anonymous smartphone Cold Sleep votes scoped to a Gnosia room and voteRoundKey."
+    }
+  }
+}

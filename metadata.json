@@ -1,0 +1,6 @@
+{
+  "name": "One Night Werewolf Helper",
+  "description": "Interaktive Spielleiter- und Timer-App für Akihisa Okuis One Night Werewolf (ワンナイト人狼) mit Sprachansagen, Glockenschlag, Kartenlayout und Rollenführer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
