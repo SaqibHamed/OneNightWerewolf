@@ -13,6 +13,7 @@ import {
   Play,
   Plus,
   QrCode,
+  RefreshCw,
   RotateCcw,
   Shield,
   ShieldCheck,
@@ -24,6 +25,7 @@ import {
   UserCheck,
   Users,
   Vote,
+  XOctagon,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -69,14 +71,18 @@ function getPublicJoinBaseUrl(): string {
 interface GnosiaModeViewProps {
   lang: Language;
   soundEnabled: boolean;
+  abortRequestNonce?: number;
   onBackToSplash: () => void;
   onInspectRole: (roleId: RoleId) => void;
   onCrewStatusChange?: (
     active: boolean,
     players: GnosiaPlayer[],
-    cycleLog: GnosiaCycleLogEntry[]
+    cycleLog: GnosiaCycleLogEntry[],
+    canAbort?: boolean
   ) => void;
 }
+
+type GnosiaWinReason = 'MANUAL' | 'ALL_GNOSIA_FROZEN' | 'GNOSIA_MAJORITY' | 'ABORTED';
 
 type GnosiaScreen =
   | 'SETUP'
@@ -141,6 +147,7 @@ function formatClock(totalSeconds: number): string {
 export function GnosiaModeView({
   lang,
   soundEnabled,
+  abortRequestNonce = 0,
   onBackToSplash,
   onInspectRole,
   onCrewStatusChange,
@@ -163,6 +170,8 @@ export function GnosiaModeView({
   const [lastMorningEliminated, setLastMorningEliminated] = useState<string | null>(null);
   const [lastColdSleepName, setLastColdSleepName] = useState<string | null>(null);
   const [winner, setWinner] = useState<GnosiaWinner>('CREW');
+  const [winReason, setWinReason] = useState<GnosiaWinReason>('MANUAL');
+  const [confirmAbortOpen, setConfirmAbortOpen] = useState(false);
 
   // Night interactive action targets (stored per night, cleared at start of each night)
   const [protectedPlayerId, setProtectedPlayerId] = useState<number | null>(null);
@@ -206,6 +215,8 @@ export function GnosiaModeView({
 
   // Live Firebase QR Room state
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [roomReady, setRoomReady] = useState(false);
+  const [roomSubRetry, setRoomSubRetry] = useState(0);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [roomPlayers, setRoomPlayers] = useState<GnosiaRoomPlayerDoc[]>([]);
@@ -213,6 +224,7 @@ export function GnosiaModeView({
   const [phoneVoteRunoffIndex, setPhoneVoteRunoffIndex] = useState(0);
   const [phoneVotes, setPhoneVotes] = useState<GnosiaRoomVoteDoc[]>([]);
   const phoneVoteFinalizedRef = useRef(false);
+  const handledAbortNonceRef = useRef(abortRequestNonce);
 
   const deck = getGnosiaDeck(playerCount, gnosiaCount);
   const alivePlayers = players.filter((p) => p.status === 'ALIVE');
@@ -221,6 +233,61 @@ export function GnosiaModeView({
   const roomIdRef = useRef<string | null>(roomId);
   roomIdRef.current = roomId;
 
+  const hasKnownQrRoles =
+    voteMode === 'QR_PHONE' &&
+    roomPlayers.length > 0 &&
+    (roomPlayers.filter((rp) => rp.cardRole !== 'NONE').length >= players.length ||
+      roomPlayers.filter((rp) => rp.cardRole === 'werewolf').length >= deck.counts.werewolf);
+
+  const evaluateQrAutoOutcome = useCallback(
+    (
+      nextPlayers: GnosiaPlayer[],
+      connected: GnosiaRoomPlayerDoc[],
+      allowEmptyTieToContinue = false
+    ): {
+      rolesKnown: boolean;
+      winner: GnosiaWinner | null;
+      reason: GnosiaWinReason | null;
+    } => {
+      if (voteMode !== 'QR_PHONE' || connected.length === 0) {
+        return { rolesKnown: false, winner: null, reason: null };
+      }
+      const registeredCount = connected.filter((rp) => rp.cardRole !== 'NONE').length;
+      const registeredWerewolves = connected.filter((rp) => rp.cardRole === 'werewolf').length;
+      const rolesKnown =
+        registeredCount >= nextPlayers.length || registeredWerewolves >= deck.counts.werewolf;
+
+      if (!rolesKnown) {
+        return { rolesKnown: false, winner: null, reason: null };
+      }
+
+      const alive = nextPlayers.filter((p) => p.status === 'ALIVE');
+      const aliveGnosia = alive.filter(
+        (p) => connected.find((rp) => rp.slotId === p.id)?.cardRole === 'werewolf'
+      ).length;
+      const aliveNonGnosia = alive.length - aliveGnosia;
+
+      if (aliveGnosia === 0) {
+        return { rolesKnown: true, winner: 'CREW', reason: 'ALL_GNOSIA_FROZEN' };
+      }
+
+      // In 1-player debug testing or a 2-player 0-elimination tie, allow continuing so night actions can be tested
+      if (nextPlayers.length === 1) {
+        return { rolesKnown: true, winner: null, reason: null };
+      }
+      if (allowEmptyTieToContinue && nextPlayers.length === 2 && aliveNonGnosia > 0) {
+        return { rolesKnown: true, winner: null, reason: null };
+      }
+
+      if (aliveGnosia >= aliveNonGnosia) {
+        return { rolesKnown: true, winner: 'GNOSIA', reason: 'GNOSIA_MAJORITY' };
+      }
+
+      return { rolesKnown: true, winner: null, reason: null };
+    },
+    [voteMode, deck.counts.werewolf]
+  );
+
   const clearNightVoiceTimer = useCallback(() => {
     if (nightVoiceTimerRef.current !== null) {
       window.clearTimeout(nightVoiceTimerRef.current);
@@ -228,10 +295,58 @@ export function GnosiaModeView({
     }
   }, []);
 
-  // Push Crewstatus updates to topbar drawer
+  const handleAbortSession = useCallback(() => {
+    audioEngine.unlock();
+    clearNightVoiceTimer();
+    audioEngine.stopAllSfx();
+    audioEngine.stopSpeech();
+    setConfirmAbortOpen(false);
+    setWinner('GNOSIA');
+    setWinReason('ABORTED');
+    setCycleLog((prev) => [
+      ...prev,
+      {
+        cycle,
+        phase: 'COLD_SLEEP',
+        text:
+          lang === 'de'
+            ? 'Session abgebrochen — Gnosia / Werwölfe leben noch und gewinnen!'
+            : 'Session aborted — Gnosia / Werewolves are still alive and win!',
+      },
+    ]);
+    if (roomIdRef.current) {
+      updateGnosiaRoom(roomIdRef.current, {
+        phase: 'SUMMARY',
+        nightStep: 'NONE',
+        winner: 'GNOSIA',
+      }).catch(() => {});
+    }
+    audioEngine.playGnosiaAuswertung(soundEnabledRef.current);
+    audioEngine.speak(
+      lang === 'de'
+        ? 'Session abgebrochen. Da die Werwölfe noch leben, gewinnen die Gnosia!'
+        : 'Session aborted. Since the Werewolves are still alive, Gnosia win!',
+      lang,
+      soundEnabledRef.current
+    );
+    setScreen('SUMMARY');
+  }, [clearNightVoiceTimer, cycle, lang]);
+
+  // Open abort confirmation when user taps Topbar "Abbrechen"
+  useEffect(() => {
+    if (abortRequestNonce !== handledAbortNonceRef.current) {
+      handledAbortNonceRef.current = abortRequestNonce;
+      if (screen !== 'SETUP' && screen !== 'DEAL' && screen !== 'SUMMARY') {
+        setConfirmAbortOpen(true);
+      }
+    }
+  }, [abortRequestNonce, screen]);
+
+  // Push Crewstatus & Abort availability updates to topbar
   useEffect(() => {
     const isActiveSession = screen !== 'SETUP' && screen !== 'DEAL';
-    onCrewStatusChange?.(isActiveSession, players, cycleLog);
+    const canAbort = isActiveSession && screen !== 'SUMMARY';
+    onCrewStatusChange?.(isActiveSession, players, cycleLog, canAbort);
   }, [screen, players, cycleLog, onCrewStatusChange]);
 
   // Cleanup on unmount
@@ -240,35 +355,60 @@ export function GnosiaModeView({
       clearNightVoiceTimer();
       audioEngine.stopAllSfx();
       audioEngine.stopSpeech();
-      onCrewStatusChange?.(false, [], []);
+      onCrewStatusChange?.(false, [], [], false);
     };
   }, [clearNightVoiceTimer, onCrewStatusChange]);
 
-  // Subscribe to connected smartphone players in the active QR room
+  // Subscribe to connected smartphone players ONLY once the Firestore room document exists
   useEffect(() => {
-    if (!roomId) {
-      setRoomPlayers([]);
+    if (!roomId || !roomReady) {
+      if (!roomId) setRoomPlayers([]);
       return;
     }
+    let retryTimer: number | null = null;
     const unsub = subscribeRoomPlayers(
       roomId,
       (list) => {
         setRoomPlayers(list);
         // Sync smartphone-entered player names into host player slots
-        setPlayers((prev) =>
-          prev.map((p) => {
+        setPlayers((prev) => {
+          const base =
+            prev.length >= playerCount
+              ? prev
+              : Array.from({ length: playerCount }, (_, idx) => {
+                  const id = idx + 1;
+                  const existing = prev.find((p) => p.id === id);
+                  return (
+                    existing ?? {
+                      id,
+                      name: `${lang === 'de' ? 'Spieler' : 'Player'} ${id}`,
+                      status: 'ALIVE' as const,
+                    }
+                  );
+                });
+          return base.map((p) => {
             const remote = list.find((rp) => rp.slotId === p.id);
-            if (!remote) return p;
+            if (!remote || !remote.name.trim()) return p;
             return { ...p, name: remote.name };
-          })
-        );
+          });
+        });
       },
       () => {
-        // Ignore transient disconnect
+        // Retry if room creation propagation briefly caused permission-denied
+        if (roomSubRetry < 6) {
+          retryTimer = window.setTimeout(() => {
+            setRoomSubRetry((prev) => prev + 1);
+          }, 1200);
+        }
       }
     );
-    return () => unsub();
-  }, [roomId]);
+    return () => {
+      unsub();
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
+    };
+  }, [roomId, roomReady, roomSubRetry, playerCount, lang]);
 
   // Sync smartphone night picks (Guardian Angel protection & Gnosia attack) into host resolution state
   useEffect(() => {
@@ -340,14 +480,20 @@ export function GnosiaModeView({
 
     const activeRoomId = roomId ?? generateRoomId();
     const rolledPreview = secretPhantomRole;
-    if (!roomId) {
+    if (!roomId || !roomReady) {
+      setRoomReady(false);
+      setRoomSubRetry(0);
       setRoomId(activeRoomId);
       createGnosiaRoom({
         roomId: activeRoomId,
         playerCount,
         gnosiaCount: deck.counts.werewolf,
         secretPhantomRole: rolledPreview,
-      }).catch(() => {});
+      })
+        .then(() => {
+          setRoomReady(true);
+        })
+        .catch(() => {});
     } else {
       updateGnosiaRoom(activeRoomId, {
         phase: 'LOBBY',
@@ -396,6 +542,8 @@ export function GnosiaModeView({
     audioEngine.stopAllSfx();
     const rolled = rollSecretPhantomRole();
     setSecretPhantomRole(rolled);
+    setWinReason('MANUAL');
+    setConfirmAbortOpen(false);
     setPlayers((prev) => prev.map((p) => ({ ...p, status: 'ALIVE' })));
     setCycleLog([]);
     setLastMorningEliminated(null);
@@ -432,6 +580,8 @@ export function GnosiaModeView({
     audioEngine.stopAllSfx();
     if (roomId && roomPlayers.length > 0) {
       // Reset connected phones to Lobby so players pick their newly dealt physical cards without re-scanning QR
+      setWinReason('MANUAL');
+      setConfirmAbortOpen(false);
       setPlayers((prev) => prev.map((p) => ({ ...p, status: 'ALIVE' })));
       setCycleLog([]);
       setLastMorningEliminated(null);
@@ -625,12 +775,11 @@ export function GnosiaModeView({
     if (targetId !== null && targetId !== savedId) {
       const victim = playersRef.current.find((p) => p.id === targetId);
       const victimName = victim?.name ?? `${lang === 'de' ? 'Spieler' : 'Player'} ${targetId}`;
-      remainingAlive = playersRef.current.filter(
-        (p) => p.status === 'ALIVE' && p.id !== targetId
-      ).length;
-      setPlayers((prev) =>
-        prev.map((p) => (p.id === targetId ? { ...p, status: 'ELIMINATED' } : p))
+      const nextPlayers: GnosiaPlayer[] = playersRef.current.map((p) =>
+        p.id === targetId ? { ...p, status: 'ELIMINATED' } : p
       );
+      remainingAlive = nextPlayers.filter((p) => p.status === 'ALIVE').length;
+      setPlayers(nextPlayers);
       if (roomIdRef.current && roomPlayersRef.current.some((rp) => rp.slotId === targetId)) {
         updateRoomPlayerByHost(roomIdRef.current, targetId, { status: 'ELIMINATED' }).catch(() => {});
       }
@@ -647,7 +796,40 @@ export function GnosiaModeView({
         },
       ]);
 
-      const shouldAutoEnd = playersRef.current.length > 1 && remainingAlive <= 1;
+      // Auto-evaluate win/loss in QR-Code mode where roles are known
+      const autoOutcome = evaluateQrAutoOutcome(nextPlayers, roomPlayersRef.current, false);
+      if (autoOutcome.rolesKnown && autoOutcome.winner) {
+        setWinner(autoOutcome.winner);
+        setWinReason(autoOutcome.reason ?? 'GNOSIA_MAJORITY');
+        if (roomIdRef.current) {
+          updateGnosiaRoom(roomIdRef.current, {
+            phase: 'SUMMARY',
+            nightStep: 'NONE',
+            cycle: cycle + 1,
+            lastMorningEliminated: victimName,
+            winner: autoOutcome.winner,
+          }).catch(() => {});
+        }
+        audioEngine.playGnosiaAuswertung(soundEnabledRef.current);
+        setCycle((prev) => prev + 1);
+        setScreen('SUMMARY');
+        window.setTimeout(() => {
+          audioEngine.speak(
+            autoOutcome.winner === 'CREW'
+              ? lang === 'de'
+                ? `${victimName} wurde letzte Nacht eliminiert. Alle Gnosia sind besiegt — die Crew gewinnt!`
+                : `${victimName} was eliminated last night. All Gnosia are defeated — Crew wins!`
+              : lang === 'de'
+              ? `${victimName} wurde letzte Nacht eliminiert. Die Gnosia sind in der Überzahl — Gnosia gewinnen!`
+              : `${victimName} was eliminated last night. Gnosia now hold majority — Gnosia win!`,
+            lang,
+            soundEnabledRef.current
+          );
+        }, 1200);
+        return;
+      }
+
+      const shouldAutoEnd = !autoOutcome.rolesKnown && playersRef.current.length > 1 && remainingAlive <= 1;
       if (shouldAutoEnd) {
         if (roomIdRef.current) {
           updateGnosiaRoom(roomIdRef.current, {
@@ -709,7 +891,7 @@ export function GnosiaModeView({
     }
     setCycle((prev) => prev + 1);
     setScreen(shouldAutoEndFinal ? 'OUTCOME' : 'MORNING');
-  }, [screen, nightState.completed, cycle, secretPhantomRole, lang, clearNightVoiceTimer]);
+  }, [screen, nightState.completed, cycle, secretPhantomRole, lang, clearNightVoiceTimer, evaluateQrAutoOutcome]);
 
   // Play Gnosia Auswertung SFX & sync room when entering Conclusion / Auswertung screen
   useEffect(() => {
@@ -983,19 +1165,18 @@ export function GnosiaModeView({
 
   const handleSelectColdSleep = (playerId: number | null) => {
     audioEngine.unlock();
-    const remainingAlive =
+    const nextPlayers: GnosiaPlayer[] =
       playerId !== null
-        ? players.filter((p) => p.status === 'ALIVE' && p.id !== playerId).length
-        : players.filter((p) => p.status === 'ALIVE').length;
+        ? players.map((p) => (p.id === playerId ? { ...p, status: 'COLD_SLEEP' } : p))
+        : players;
+    const remainingAlive = nextPlayers.filter((p) => p.status === 'ALIVE').length;
 
     let frozenName = '';
     if (playerId !== null) {
       const target = players.find((p) => p.id === playerId);
       const name = target?.name ?? `${lang === 'de' ? 'Spieler' : 'Player'} ${playerId}`;
       frozenName = name;
-      setPlayers((prev) =>
-        prev.map((p) => (p.id === playerId ? { ...p, status: 'COLD_SLEEP' } : p))
-      );
+      setPlayers(nextPlayers);
       if (roomId && roomPlayers.some((rp) => rp.slotId === playerId)) {
         updateRoomPlayerByHost(roomId, playerId, { status: 'COLD_SLEEP' }).catch(() => {});
       }
@@ -1011,17 +1192,6 @@ export function GnosiaModeView({
               : `Day ${cycle}: ${name} → Cold Sleep`,
         },
       ]);
-      audioEngine.speak(
-        remainingAlive <= 1
-          ? lang === 'de'
-            ? `${name} geht in den Cold Sleep. Nur noch ein Spieler ist übrig — die Runde ist beendet!`
-            : `${name} enters Cold Sleep. Only one player remains — the game is over!`
-          : lang === 'de'
-          ? `${name} geht in den Cold Sleep.`
-          : `${name} enters Cold Sleep.`,
-        lang,
-        soundEnabledRef.current
-      );
     } else {
       setLastColdSleepName(null);
       setCycleLog((prev) => [
@@ -1036,14 +1206,130 @@ export function GnosiaModeView({
         },
       ]);
     }
+
+    // Automatic win/loss evaluation in QR-Code mode when smartphone roles are registered
+    const autoOutcome = evaluateQrAutoOutcome(
+      nextPlayers,
+      roomPlayersRef.current,
+      playerId === null
+    );
+    if (autoOutcome.rolesKnown && autoOutcome.winner) {
+      setWinner(autoOutcome.winner);
+      setWinReason(autoOutcome.reason ?? 'ALL_GNOSIA_FROZEN');
+      if (roomId) {
+        updateGnosiaRoom(roomId, {
+          phase: 'SUMMARY',
+          nightStep: 'NONE',
+          lastColdSleepName: frozenName,
+          winner: autoOutcome.winner,
+        }).catch(() => {});
+      }
+      audioEngine.playGnosiaAuswertung(soundEnabledRef.current);
+      const prefix = frozenName
+        ? lang === 'de'
+          ? `${frozenName} geht in den Cold Sleep. `
+          : `${frozenName} enters Cold Sleep. `
+        : '';
+      audioEngine.speak(
+        autoOutcome.winner === 'CREW'
+          ? lang === 'de'
+            ? `${prefix}Alle Werwölfe wurden eingefroren — die Crew gewinnt!`
+            : `${prefix}All Werewolves have been frozen — Crew wins!`
+          : lang === 'de'
+          ? `${prefix}Die Werwölfe haben die Überzahl erreicht — Gnosia gewinnen!`
+          : `${prefix}The Werewolves hold majority — Gnosia win!`,
+        lang,
+        soundEnabledRef.current
+      );
+      setScreen('SUMMARY');
+      return;
+    }
+
+    if (autoOutcome.rolesKnown) {
+      if (frozenName) {
+        audioEngine.speak(
+          lang === 'de'
+            ? `${frozenName} geht in den Cold Sleep. Es sind noch Werwölfe an Bord — weiter zur nächsten Nacht.`
+            : `${frozenName} enters Cold Sleep. Werewolves still remain — proceed to the next night.`,
+          lang,
+          soundEnabledRef.current
+        );
+      }
+      if (roomId) {
+        updateGnosiaRoom(roomId, {
+          phase: 'POST_VOTE',
+          lastColdSleepName: frozenName,
+        }).catch(() => {});
+      }
+      setScreen('POST_VOTE');
+      return;
+    }
+
+    // Fallback for non-QR / unregistered card sessions
+    const manualAutoEnd = players.length > 1 && remainingAlive <= 1;
+    if (frozenName) {
+      audioEngine.speak(
+        manualAutoEnd
+          ? lang === 'de'
+            ? `${frozenName} geht in den Cold Sleep. Nur noch ein Spieler ist übrig — die Runde ist beendet!`
+            : `${frozenName} enters Cold Sleep. Only one player remains — the game is over!`
+          : lang === 'de'
+          ? `${frozenName} geht in den Cold Sleep.`
+          : `${frozenName} enters Cold Sleep.`,
+        lang,
+        soundEnabledRef.current
+      );
+    }
     if (roomId) {
       updateGnosiaRoom(roomId, {
-        phase: remainingAlive <= 1 ? 'OUTCOME' : 'POST_VOTE',
+        phase: manualAutoEnd ? 'OUTCOME' : 'POST_VOTE',
         lastColdSleepName: frozenName,
       }).catch(() => {});
     }
-    setScreen(remainingAlive <= 1 ? 'OUTCOME' : 'POST_VOTE');
+    setScreen(manualAutoEnd ? 'OUTCOME' : 'POST_VOTE');
   };
+
+  // ==================== SESSION ABORT CONFIRMATION ====================
+  if (confirmAbortOpen) {
+    return (
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[960px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8">
+        <div className="pixel-box pixel-box-crimson p-8 text-center sm:p-12">
+          <XOctagon className="mx-auto h-16 w-16 text-[#C93B34]" aria-hidden="true" />
+          <h1 className="mt-5 font-display text-3xl font-bold text-[#F3EFE6] sm:text-5xl">
+            {lang === 'de' ? 'Session abbrechen?' : 'Abort Session?'}
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-xl leading-relaxed text-[#E2DDD2] sm:text-2xl">
+            {lang === 'de'
+              ? 'Bei einem Sessionabbruch leben die Werwölfe (Gnosia) noch — deshalb gewinnen automatisch die Gnosia!'
+              : 'If you abort the session, the Werewolves (Gnosia) are still alive — so Gnosia win automatically!'}
+          </p>
+
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={handleAbortSession}
+              className="pixel-btn pixel-btn-primary inline-flex min-h-[68px] items-center justify-center gap-3 px-9 py-4 font-display text-xl font-bold"
+            >
+              <Skull className="h-6 w-6" aria-hidden="true" />
+              <span>
+                {lang === 'de'
+                  ? 'Ja, abbrechen (Gnosia gewinnen)'
+                  : 'Yes, Abort (Gnosia Win)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setConfirmAbortOpen(false)}
+              className="pixel-btn inline-flex min-h-[68px] items-center justify-center px-8 py-4 text-lg font-semibold text-[#F3EFE6]"
+            >
+              {lang === 'de' ? 'Weiterspielen' : 'Continue Playing'}
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   // ==================== SCREEN 1: GNOSIA SETUP ====================
   if (screen === 'SETUP') {
@@ -1445,6 +1731,15 @@ export function GnosiaModeView({
                   )}
                 </button>
               )}
+
+              <p className="flex items-start justify-center gap-1.5 border border-[#0284C7]/25 bg-[#E0F2FE]/60 px-3 py-2 text-left text-xs font-semibold leading-snug text-[#1E3A5F]">
+                <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0284C7]" aria-hidden="true" />
+                <span>
+                  {lang === 'de'
+                    ? 'Hinweis: Bitte die Website auf dem Handy neu laden, falls sich etwas nicht aktualisiert oder eine neue Runde startet.'
+                    : 'Tip: Please reload the webpage on your phone if anything does not update or a new round starts.'}
+                </span>
+              </p>
             </div>
           </div>
         </div>
@@ -1868,14 +2163,27 @@ export function GnosiaModeView({
               <button
                 type="button"
                 onClick={() => {
-                  audioEngine.stopAllSfx();
-                  audioEngine.stopSpeech();
-                  setScreen('OUTCOME');
+                  if (hasKnownQrRoles) {
+                    setConfirmAbortOpen(true);
+                  } else {
+                    audioEngine.stopAllSfx();
+                    audioEngine.stopSpeech();
+                    setScreen('OUTCOME');
+                  }
                 }}
                 className="pixel-btn inline-flex min-h-[70px] items-center justify-center gap-2.5 px-7 py-4 text-lg font-semibold text-[#F3EFE6] sm:text-xl whitespace-nowrap"
               >
-                <Flag className="h-5 w-5 text-[#D6B26E]" aria-hidden="true" />
-                <span>{copy.endGameNow}</span>
+                {hasKnownQrRoles ? (
+                  <>
+                    <XOctagon className="h-5 w-5 text-[#C93B34]" aria-hidden="true" />
+                    <span>{lang === 'de' ? 'Session abbrechen' : 'Abort Session'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Flag className="h-5 w-5 text-[#D6B26E]" aria-hidden="true" />
+                    <span>{copy.endGameNow}</span>
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -2453,7 +2761,11 @@ export function GnosiaModeView({
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-xl text-[#B6C0D2] sm:text-2xl">
-            {lang === 'de'
+            {hasKnownQrRoles
+              ? lang === 'de'
+                ? `Noch ${alivePlayers.length} aktive Spieler — es sind noch Werwölfe (Gnosia) an Bord! Geht weiter zu Nacht ${cycle}.`
+                : `${alivePlayers.length} active players remain — Werewolves (Gnosia) are still aboard! Proceed to Night ${cycle}.`
+              : lang === 'de'
               ? `Noch ${alivePlayers.length} aktive Spieler. Geht in Nacht ${cycle} weiter — oder beendet das Spiel, falls alle Gnosia weg sind oder die Mehrheit erreicht wurde.`
               : `${alivePlayers.length} active players remain. Proceed to Night ${cycle} — or end the game if all Gnosia are frozen or they hold majority.`}
           </p>
@@ -2470,11 +2782,26 @@ export function GnosiaModeView({
 
             <button
               type="button"
-              onClick={() => setScreen('OUTCOME')}
+              onClick={() => {
+                if (hasKnownQrRoles) {
+                  setConfirmAbortOpen(true);
+                } else {
+                  setScreen('OUTCOME');
+                }
+              }}
               className="pixel-btn pixel-btn-outline-gold inline-flex min-h-[72px] items-center justify-center gap-3 px-8 py-4 font-display text-xl text-[#F3EFE6] sm:text-2xl whitespace-nowrap"
             >
-              <Flag className="h-6 w-6 text-[#D6B26E]" aria-hidden="true" />
-              <span>{copy.endGameNow}</span>
+              {hasKnownQrRoles ? (
+                <>
+                  <XOctagon className="h-6 w-6 text-[#C93B34]" aria-hidden="true" />
+                  <span>{lang === 'de' ? 'Session abbrechen' : 'Abort Session'}</span>
+                </>
+              ) : (
+                <>
+                  <Flag className="h-6 w-6 text-[#D6B26E]" aria-hidden="true" />
+                  <span>{copy.endGameNow}</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -2566,6 +2893,31 @@ export function GnosiaModeView({
 
   // ==================== SCREEN 9: FINAL SUMMARY & SECRET PHANTOM REVEAL ====================
   const isCrewWin = winner === 'CREW';
+  const revealedPlayers = roomPlayers.filter((rp) => rp.cardRole !== 'NONE');
+
+  const winReasonText =
+    winReason === 'ALL_GNOSIA_FROZEN'
+      ? lang === 'de'
+        ? 'Automatische Auswertung: Alle Werwölfe (Gnosia) wurden in den Cold Sleep geschickt!'
+        : 'Automatic result: All Werewolves (Gnosia) have been put into Cold Sleep!'
+      : winReason === 'GNOSIA_MAJORITY'
+      ? lang === 'de'
+        ? 'Automatische Auswertung: Die Werwölfe (Gnosia) haben die Überzahl erreicht!'
+        : 'Automatic result: The Werewolves (Gnosia) have reached majority!'
+      : winReason === 'ABORTED'
+      ? lang === 'de'
+        ? 'Session abgebrochen — die Werwölfe (Gnosia) leben noch und gewinnen automatisch!'
+        : 'Session aborted — the Werewolves (Gnosia) are still alive and win automatically!'
+      : null;
+
+  const formatCardRoleLabel = (cardRole: GnosiaRoomPlayerDoc['cardRole']) => {
+    if (cardRole === 'werewolf') return lang === 'de' ? 'Werwolf (Gnosia)' : 'Werewolf (Gnosia)';
+    if (cardRole === 'fortune_teller') return 'Engineer (Zauberer)';
+    if (cardRole === 'phantom_thief') {
+      return secretPhantomRole === 'GUARDIAN_ANGEL' ? 'Guardian Angel' : 'AC Follower';
+    }
+    return lang === 'de' ? 'Crew (Dorfbewohner)' : 'Crew (Villager)';
+  };
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1360px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
@@ -2574,8 +2926,8 @@ export function GnosiaModeView({
           isCrewWin ? 'pixel-box-blue' : 'pixel-box-crimson'
         } p-8 sm:p-12`}
       >
-        <div className="grid items-center gap-8 md:grid-cols-12">
-          {/* Left: Winner & Secret Phantom Thief Reveal */}
+        <div className="grid items-start gap-8 md:grid-cols-12">
+          {/* Left: Winner, Reason & Secret Phantom Thief Reveal */}
           <div className="md:col-span-7">
             <img
               src={GNOSIA_LOGO_SRC}
@@ -2587,9 +2939,19 @@ export function GnosiaModeView({
               {isCrewWin ? copy.crewWinsBtn : copy.gnosiaWinsBtn}
             </h1>
 
+            {winReasonText && (
+              <p
+                className={`mt-3 text-lg font-bold sm:text-xl ${
+                  isCrewWin ? 'text-[#0284C7]' : 'text-[#C93B34]'
+                }`}
+              >
+                {winReasonText}
+              </p>
+            )}
+
             {/* DRAMATIC SECRET PHANTOM THIEF REVEAL */}
             <div
-              className={`mt-7 flex items-center gap-5 p-5 sm:p-6 ${
+              className={`mt-6 flex items-center gap-5 p-5 sm:p-6 ${
                 secretPhantomRole === 'GUARDIAN_ANGEL'
                   ? 'pixel-box pixel-box-blue'
                   : 'pixel-box pixel-box-crimson'
@@ -2618,6 +2980,58 @@ export function GnosiaModeView({
                 </p>
               </div>
             </div>
+
+            {/* Revealed Smartphone Roles */}
+            {revealedPlayers.length > 0 && (
+              <div className="mt-6">
+                <h2 className="font-display text-lg font-bold text-[#0284C7] sm:text-xl">
+                  {lang === 'de' ? 'Aufgedeckte Rollen' : 'Revealed Roles'}
+                </h2>
+                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {revealedPlayers.map((rp) => {
+                    const isEvil =
+                      rp.cardRole === 'werewolf' ||
+                      (rp.cardRole === 'phantom_thief' && secretPhantomRole === 'AC_FOLLOWER');
+                    const hostPlayer = players.find((p) => p.id === rp.slotId);
+                    const finalStatus = hostPlayer?.status ?? rp.status;
+                    return (
+                      <div
+                        key={rp.slotId}
+                        className={`flex items-center justify-between gap-3 border-2 px-3.5 py-2.5 ${
+                          isEvil
+                            ? 'border-[#C93B34]/45 bg-[#FEE2E2]/65'
+                            : 'border-[#0284C7]/35 bg-[#E0F2FE]/55'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-display text-lg font-bold text-[#0F2440]">
+                            {rp.name}
+                          </div>
+                          <div
+                            className={`text-sm font-bold ${
+                              isEvil ? 'text-[#B91C1C]' : 'text-[#0369A1]'
+                            }`}
+                          >
+                            {formatCardRoleLabel(rp.cardRole)}
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-xs font-bold uppercase text-[#47607E]">
+                          {finalStatus === 'ALIVE'
+                            ? lang === 'de'
+                              ? 'Aktiv'
+                              : 'Active'
+                            : finalStatus === 'COLD_SLEEP'
+                            ? 'Cold Sleep'
+                            : lang === 'de'
+                            ? 'Eliminiert'
+                            : 'Eliminated'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right: Cycle Log */}

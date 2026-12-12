@@ -102,9 +102,11 @@ export default function App() {
   const [layoutModalOpen, setLayoutModalOpen] = useState(false);
   const [stats, setStats] = useState<SessionStats>(loadStats);
 
-  // Active Gnosia Crewstatus drawer state
+  // Active Gnosia Crewstatus drawer & session abort state
   const [crewStatusOpen, setCrewStatusOpen] = useState(false);
   const [gnosiaCrewActive, setGnosiaCrewActive] = useState(false);
+  const [gnosiaCanAbort, setGnosiaCanAbort] = useState(false);
+  const [gnosiaAbortNonce, setGnosiaAbortNonce] = useState(0);
   const [gnosiaCrewPlayers, setGnosiaCrewPlayers] = useState<GnosiaPlayer[]>([]);
   const [gnosiaCrewLog, setGnosiaCrewLog] = useState<GnosiaCycleLogEntry[]>([]);
 
@@ -117,8 +119,14 @@ export default function App() {
   });
 
   const handleCrewStatusChange = useCallback(
-    (active: boolean, players: GnosiaPlayer[], cycleLog: GnosiaCycleLogEntry[]) => {
+    (
+      active: boolean,
+      players: GnosiaPlayer[],
+      cycleLog: GnosiaCycleLogEntry[],
+      canAbort = false
+    ) => {
       setGnosiaCrewActive(active);
+      setGnosiaCanAbort(canAbort);
       setGnosiaCrewPlayers(players);
       setGnosiaCrewLog(cycleLog);
       if (!active) {
@@ -179,6 +187,7 @@ export default function App() {
     audioEngine.stopSpeech();
     setCrewStatusOpen(false);
     setGnosiaCrewActive(false);
+    setGnosiaCanAbort(false);
     setScreen('SPLASH');
     setSelectedOutcome(null);
   };
@@ -188,6 +197,7 @@ export default function App() {
     audioEngine.stopSpeech();
     setCrewStatusOpen(false);
     setGnosiaCrewActive(false);
+    setGnosiaCanAbort(false);
     setGameMode(nextMode);
     setGuidedMode(false);
     setSelectedOutcome(null);
@@ -281,6 +291,7 @@ export default function App() {
         soundEnabled={soundEnabled}
         isFullscreen={isFullscreen}
         showCrewStatus={gnosiaCrewActive}
+        canAbortSession={gnosiaCanAbort}
         crewAliveCount={crewAliveCount}
         crewTotalCount={gnosiaCrewPlayers.length}
         onGoHome={handleGoHome}
@@ -290,6 +301,7 @@ export default function App() {
           setRolesOpen(true);
         }}
         onOpenCrewStatus={() => setCrewStatusOpen(true)}
+        onAbortSession={() => setGnosiaAbortNonce((prev) => prev + 1)}
         onOpenLayout={() => setLayoutModalOpen(true)}
         onToggleSound={() => {
           audioEngine.unlock();
@@ -322,6 +334,7 @@ export default function App() {
         <GnosiaModeView
           lang={lang}
           soundEnabled={soundEnabled}
+          abortRequestNonce={gnosiaAbortNonce}
           onBackToSplash={handleGoHome}
           onInspectRole={handleInspectRole}
           onCrewStatusChange={handleCrewStatusChange}

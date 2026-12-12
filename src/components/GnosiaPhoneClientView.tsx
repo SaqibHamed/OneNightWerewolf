@@ -4,6 +4,7 @@ import {
   EyeOff,
   Loader2,
   Moon,
+  RefreshCw,
   Search,
   Shield,
   ShieldCheck,
@@ -99,7 +100,9 @@ export function GnosiaPhoneClientView({
     Record<number, { targetId: number; targetName: string; isGnosia: boolean }>
   >({});
 
-  // Subscribe to Room & Players
+  const [playersSubRetry, setPlayersSubRetry] = useState(0);
+
+  // Subscribe to Room document
   useEffect(() => {
     setRoomLoaded(false);
     setErrorMsg(null);
@@ -119,21 +122,39 @@ export function GnosiaPhoneClientView({
       }
     );
 
+    return () => {
+      unsubRoom();
+    };
+  }, [roomId, lang]);
+
+  // Subscribe to Room Players ONLY once room exists so Firestore roomExists() never rejects the listener
+  const hasRoom = Boolean(room);
+  useEffect(() => {
+    if (!hasRoom) {
+      setRoomPlayers([]);
+      return;
+    }
+    let retryTimer: number | null = null;
     const unsubPlayers = subscribeRoomPlayers(
       roomId,
       (playersList) => {
         setRoomPlayers(playersList);
       },
       () => {
-        // Ignore until room exists
+        if (playersSubRetry < 6) {
+          retryTimer = window.setTimeout(() => {
+            setPlayersSubRetry((prev) => prev + 1);
+          }, 1200);
+        }
       }
     );
-
     return () => {
-      unsubRoom();
       unsubPlayers();
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
     };
-  }, [roomId, lang]);
+  }, [roomId, hasRoom, playersSubRetry]);
 
   // Subscribe to active voting round
   const activeVoteRoundKey = room?.phase === 'VOTING' ? room.voteRoundKey : '';
@@ -338,6 +359,15 @@ export function GnosiaPhoneClientView({
               {joining && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
               <span>{lang === 'de' ? 'Beitreten' : 'Join'}</span>
             </button>
+
+            <p className="mt-4 flex items-start gap-2 border border-[#0284C7]/25 bg-[#E0F2FE]/60 px-3 py-2 text-xs font-semibold leading-snug text-[#1E3A5F]">
+              <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0284C7]" aria-hidden="true" />
+              <span>
+                {lang === 'de'
+                  ? 'Hinweis: Bitte lade die Website auf dem Handy kurz neu, falls sich etwas nicht sofort aktualisiert.'
+                  : 'Tip: Please reload the webpage on your phone if anything does not update immediately.'}
+              </span>
+            </p>
           </form>
         </div>
       </div>
@@ -393,6 +423,15 @@ export function GnosiaPhoneClientView({
             </span>
             <button
               type="button"
+              onClick={() => window.location.reload()}
+              title={lang === 'de' ? 'Website neu laden' : 'Reload webpage'}
+              aria-label={lang === 'de' ? 'Website neu laden' : 'Reload webpage'}
+              className="pixel-btn inline-flex items-center justify-center p-2"
+            >
+              <RefreshCw className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               onClick={onToggleLang}
               className="pixel-btn px-3 py-1.5 text-sm font-bold"
             >
@@ -400,6 +439,23 @@ export function GnosiaPhoneClientView({
             </button>
           </div>
         </header>
+
+        {/* Reload Info Strip */}
+        <div className="flex items-center justify-between gap-2.5 border border-[#0284C7]/30 bg-white/80 px-3.5 py-2 text-xs font-semibold text-[#1E3A5F]">
+          <span>
+            {lang === 'de'
+              ? 'Hinweis: Falls sich der Status nicht aktualisiert, bitte die Website auf dem Handy neu laden.'
+              : 'Tip: If the screen does not update, please reload the webpage on your phone.'}
+          </span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex shrink-0 items-center gap-1 border border-[#0284C7]/45 bg-[#E0F2FE] px-2.5 py-1 text-xs font-bold text-[#0369A1]"
+          >
+            <RefreshCw className="h-3 w-3" aria-hidden="true" />
+            <span>{lang === 'de' ? 'Neu laden' : 'Reload'}</span>
+          </button>
+        </div>
 
         {errorMsg && (
           <div className="pixel-box pixel-box-crimson p-4 text-sm font-semibold text-[#C93B34]">

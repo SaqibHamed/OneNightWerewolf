@@ -1,4 +1,4 @@
-import { BookOpen, Home, LayoutGrid, Maximize2, Minimize2, Users, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, Home, LayoutGrid, Maximize2, Minimize2, Users, Volume2, VolumeX, XOctagon } from 'lucide-react';
 import { UI_COPY } from '../data/gameData';
 import { GameMode, GameScreen, Language } from '../types/game';
 
@@ -9,12 +9,14 @@ interface FloatingControlsProps {
   soundEnabled: boolean;
   isFullscreen: boolean;
   showCrewStatus?: boolean;
+  canAbortSession?: boolean;
   crewAliveCount?: number;
   crewTotalCount?: number;
   onGoHome: () => void;
   onSwitchMode: (mode: GameMode) => void;
   onOpenRoles: () => void;
   onOpenCrewStatus?: () => void;
+  onAbortSession?: () => void;
   onOpenLayout: () => void;
   onToggleSound: () => void;
   onToggleFullscreen: () => void;
@@ -28,12 +30,14 @@ export function FloatingControls({
   soundEnabled,
   isFullscreen,
   showCrewStatus = false,
+  canAbortSession = false,
   crewAliveCount = 0,
   crewTotalCount = 0,
   onGoHome,
   onSwitchMode,
   onOpenRoles,
   onOpenCrewStatus,
+  onAbortSession,
   onOpenLayout,
   onToggleSound,
   onToggleFullscreen,
@@ -75,8 +79,22 @@ export function FloatingControls({
         )}
       </div>
 
-      {/* Top-Right: Crewstatus (active Gnosia), Roles, Layout (One Night), Sound, Fullscreen, DE/EN */}
+      {/* Top-Right: Crewstatus & Abort (active Gnosia), Roles, Layout (One Night), Sound, Fullscreen, DE/EN */}
       <div className="fixed right-4 top-4 z-30 flex items-center gap-2.5 sm:right-6 sm:top-5">
+        {isGnosia && screen !== 'SPLASH' && canAbortSession && onAbortSession && (
+          <button
+            type="button"
+            onClick={onAbortSession}
+            title={lang === 'de' ? 'Session abbrechen (Gnosia gewinnen)' : 'Abort Session (Gnosia Win)'}
+            className="pixel-btn pixel-btn-primary inline-flex h-13 items-center gap-2 px-4 text-base font-bold whitespace-nowrap sm:px-5 sm:text-lg"
+          >
+            <XOctagon className="h-5 w-5" aria-hidden="true" />
+            <span className="hidden sm:inline">
+              {lang === 'de' ? 'Abbrechen' : 'Abort'}
+            </span>
+          </button>
+        )}
+
         {isGnosia && screen !== 'SPLASH' && showCrewStatus && onOpenCrewStatus && (
           <button
             type="button"
