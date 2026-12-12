@@ -61,6 +61,8 @@ export interface DeckComposition {
 
 export type GameMode = 'ONE_NIGHT' | 'GNOSIA';
 
+export type PlayMode = 'PHYSICAL' | 'DIGITAL';
+
 export type PhantomSecretRole = 'GUARDIAN_ANGEL' | 'AC_FOLLOWER';
 
 export type GnosiaPlayerStatus = 'ALIVE' | 'COLD_SLEEP' | 'ELIMINATED';

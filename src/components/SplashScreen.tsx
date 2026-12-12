@@ -1,4 +1,4 @@
-import { Compass, Play } from 'lucide-react';
+import { Compass, Play, Users } from 'lucide-react';
 import { useState } from 'react';
 import { UI_COPY } from '../data/gameData';
 import { GameMode, Language, SessionStats } from '../types/game';
@@ -37,12 +37,22 @@ export function SplashScreen({
           <img
             src={GNOSIA_LOGO_SRC}
             alt="Gnosia"
-            className="mx-auto max-h-[42dvh] w-full object-contain drop-shadow-[0_12px_36px_rgba(56,189,248,0.22)]"
+            className="mx-auto max-h-[40dvh] w-full object-contain drop-shadow-[0_12px_36px_rgba(56,189,248,0.22)]"
           />
         </div>
 
+        {/* Supported Player Count */}
+        <p className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 font-display text-lg font-bold tracking-wide text-[#0F2440] sm:text-2xl">
+          <Users className="h-6 w-6 shrink-0 text-[#0284C7]" aria-hidden="true" />
+          <span>
+            {lang === 'de'
+              ? '4–8 Spieler (Karten) · 4–12 Spieler (Digitalmodus)'
+              : '4–8 Players (Cards) · 4–12 Players (Digital Mode)'}
+          </span>
+        </p>
+
         {/* Single Clean Start Button */}
-        <div className="mt-10 flex w-full max-w-xl items-center justify-center">
+        <div className="mt-8 flex w-full max-w-xl items-center justify-center">
           <button
             type="button"
             onClick={() => {
@@ -87,8 +97,18 @@ export function SplashScreen({
         )}
       </div>
 
+      {/* Supported Player Count */}
+      <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 font-display text-lg font-bold tracking-wide text-[#E2DDD2] sm:text-2xl">
+        <Users className="h-6 w-6 shrink-0 text-[#D6B26E]" aria-hidden="true" />
+        <span>
+          {lang === 'de'
+            ? '3–7 Spieler · Mit Karten & Digitalmodus (QR)'
+            : '3–7 Players · Physical Cards & Digital Mode (QR)'}
+        </span>
+      </p>
+
       {/* Primary One Night Werewolf CTAs */}
-      <div className="mt-8 flex w-full max-w-3xl flex-wrap items-center justify-center gap-5 sm:gap-7">
+      <div className="mt-7 flex w-full max-w-3xl flex-wrap items-center justify-center gap-5 sm:gap-7">
         <button
           type="button"
           onClick={() => {

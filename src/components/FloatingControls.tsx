@@ -85,7 +85,7 @@ export function FloatingControls({
           <button
             type="button"
             onClick={onAbortSession}
-            title={lang === 'de' ? 'Session abbrechen (Gnosia gewinnen)' : 'Abort Session (Gnosia Win)'}
+            title={lang === 'de' ? 'Spielrunde abbrechen (Gnosia gewinnen)' : 'Abort Session (Gnosia Win)'}
             className="pixel-btn pixel-btn-primary inline-flex h-13 items-center gap-2 px-4 text-base font-bold whitespace-nowrap sm:px-5 sm:text-lg"
           >
             <XOctagon className="h-5 w-5" aria-hidden="true" />

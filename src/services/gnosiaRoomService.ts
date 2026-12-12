@@ -15,6 +15,7 @@ import {
   GnosiaPlayerStatus,
   GnosiaWinner,
   PhantomSecretRole,
+  PlayMode,
   RoleId,
 } from '../types/game';
 
@@ -33,19 +34,29 @@ export type GnosiaRoomNightStep =
   | 'NONE'
   | 'NIGHT_FALL'
   | 'ENGINEER'
+  | 'DOCTOR'
   | 'PHANTOM_THIEF'
   | 'GNOSIA';
 
-export type GnosiaCardSelection = 'NONE' | RoleId;
+export type GnosiaCardSelection =
+  | 'NONE'
+  | RoleId
+  | 'doctor'
+  | 'guardian_angel'
+  | 'ac_follower';
 
 export interface GnosiaRoomDoc {
   roomId: string;
+  playMode: PlayMode;
   phase: GnosiaRoomPhase;
   nightStep: GnosiaRoomNightStep;
   cycle: number;
   playerCount: number;
   gnosiaCount: number;
   secretPhantomRole: PhantomSecretRole;
+  hasGuardianAngel: boolean;
+  hasAcFollower: boolean;
+  hasDoctor: boolean;
   voteRoundKey: string;
   voteCandidateIds: number[];
   lastMorningEliminated: string;
@@ -72,7 +83,7 @@ export interface GnosiaRoomVoteDoc {
 
 const DEVICE_ID_KEY = 'gnosia_device_id_v1';
 
-function randomToken(prefix: string, length: number): string {
+export function randomToken(prefix: string, length: number): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   let out = prefix;
   const randomValues = new Uint8Array(length);
@@ -87,6 +98,21 @@ function randomToken(prefix: string, length: number): string {
     }
   }
   return out;
+}
+
+export function shuffleList<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    let rand = Math.random();
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      rand = buf[0] / (0xffffffff + 1);
+    }
+    const j = Math.floor(rand * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 export function generateRoomId(): string {
@@ -112,22 +138,39 @@ export function sanitizeName(raw: string, fallback: string): string {
   return trimmed.length > 0 ? trimmed : fallback.slice(0, 30);
 }
 
+export function getPublicJoinBaseUrl(): string {
+  if (typeof window === 'undefined') return '';
+  const origin = window.location.origin;
+  if (/^https:\/\/ais-dev-/i.test(origin)) {
+    return origin.replace(/^https:\/\/ais-dev-/i, 'https://ais-pre-');
+  }
+  return origin;
+}
+
 export async function createGnosiaRoom(params: {
   roomId: string;
+  playMode: PlayMode;
   playerCount: number;
   gnosiaCount: number;
   secretPhantomRole: PhantomSecretRole;
+  hasGuardianAngel: boolean;
+  hasAcFollower: boolean;
+  hasDoctor: boolean;
 }): Promise<void> {
   const path = `gnosia_rooms/${params.roomId}`;
   try {
     await setDoc(doc(db, 'gnosia_rooms', params.roomId), {
       roomId: params.roomId,
+      playMode: params.playMode,
       phase: 'LOBBY',
       nightStep: 'NONE',
       cycle: 0,
-      playerCount: Math.max(1, Math.min(8, params.playerCount)),
-      gnosiaCount: Math.max(1, Math.min(2, params.gnosiaCount)),
+      playerCount: Math.max(1, Math.min(12, params.playerCount)),
+      gnosiaCount: Math.max(1, Math.min(3, params.gnosiaCount)),
       secretPhantomRole: params.secretPhantomRole,
+      hasGuardianAngel: params.hasGuardianAngel,
+      hasAcFollower: params.hasAcFollower,
+      hasDoctor: params.hasDoctor,
       voteRoundKey: '',
       voteCandidateIds: [],
       lastMorningEliminated: '',
@@ -148,23 +191,27 @@ export async function updateGnosiaRoom(
   const path = `gnosia_rooms/${roomId}`;
   const cleanPatch: Record<string, unknown> = { updatedAt: serverTimestamp() };
 
+  if (patch.playMode !== undefined) cleanPatch.playMode = patch.playMode;
   if (patch.phase !== undefined) cleanPatch.phase = patch.phase;
   if (patch.nightStep !== undefined) cleanPatch.nightStep = patch.nightStep;
   if (patch.cycle !== undefined) cleanPatch.cycle = Math.max(0, Math.min(50, patch.cycle));
   if (patch.playerCount !== undefined) {
-    cleanPatch.playerCount = Math.max(1, Math.min(8, patch.playerCount));
+    cleanPatch.playerCount = Math.max(1, Math.min(12, patch.playerCount));
   }
   if (patch.gnosiaCount !== undefined) {
-    cleanPatch.gnosiaCount = Math.max(1, Math.min(2, patch.gnosiaCount));
+    cleanPatch.gnosiaCount = Math.max(1, Math.min(3, patch.gnosiaCount));
   }
   if (patch.secretPhantomRole !== undefined) cleanPatch.secretPhantomRole = patch.secretPhantomRole;
+  if (patch.hasGuardianAngel !== undefined) cleanPatch.hasGuardianAngel = patch.hasGuardianAngel;
+  if (patch.hasAcFollower !== undefined) cleanPatch.hasAcFollower = patch.hasAcFollower;
+  if (patch.hasDoctor !== undefined) cleanPatch.hasDoctor = patch.hasDoctor;
   if (patch.voteRoundKey !== undefined) {
     cleanPatch.voteRoundKey = patch.voteRoundKey.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
   }
   if (patch.voteCandidateIds !== undefined) {
     cleanPatch.voteCandidateIds = patch.voteCandidateIds
-      .filter((id) => Number.isInteger(id) && id >= 1 && id <= 8)
-      .slice(0, 8);
+      .filter((id) => Number.isInteger(id) && id >= 1 && id <= 12)
+      .slice(0, 12);
   }
   if (patch.lastMorningEliminated !== undefined) {
     cleanPatch.lastMorningEliminated = patch.lastMorningEliminated.slice(0, 40);
@@ -189,13 +236,12 @@ export async function joinGnosiaRoom(params: {
 }): Promise<number> {
   const playersPath = `gnosia_rooms/${params.roomId}/players`;
   try {
-    const snap = await getDocs(query(collection(db, playersPath), limit(8)));
+    const snap = await getDocs(query(collection(db, playersPath), limit(12)));
     const existingPlayers: GnosiaRoomPlayerDoc[] = [];
     snap.forEach((docSnap) => {
       existingPlayers.push(docSnap.data() as GnosiaRoomPlayerDoc);
     });
 
-    // Reconnect if this device already holds a seat
     const alreadySeated = existingPlayers.find((p) => p.deviceId === params.deviceId);
     if (alreadySeated) {
       const safeName = sanitizeName(params.name, alreadySeated.name);
@@ -206,7 +252,6 @@ export async function joinGnosiaRoom(params: {
       return alreadySeated.slotId;
     }
 
-    // Claim first free slot 1..playerCount
     const usedSlots = new Set(existingPlayers.map((p) => p.slotId));
     let freeSlot: number | null = null;
     for (let i = 1; i <= params.playerCount; i++) {
@@ -267,7 +312,7 @@ export async function submitPlayerNightTarget(
   try {
     await updateDoc(doc(db, 'gnosia_rooms', roomId, 'players', String(slotId)), {
       nightActionCycle: Math.max(0, Math.min(50, cycle)),
-      nightTargetId: Math.max(0, Math.min(8, targetSlotId)),
+      nightTargetId: Math.max(0, Math.min(12, targetSlotId)),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -354,7 +399,7 @@ export function subscribeRoomPlayers(
   onError?: (error: Error) => void
 ): () => void {
   const path = `gnosia_rooms/${roomId}/players`;
-  const q = query(collection(db, path), limit(8));
+  const q = query(collection(db, path), limit(12));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -385,7 +430,7 @@ export function subscribeRoomVotes(
   const q = query(
     collection(db, path),
     where('voteRoundKey', '==', voteRoundKey),
-    limit(8)
+    limit(12)
   );
   return onSnapshot(
     q,

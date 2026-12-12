@@ -2,12 +2,14 @@ import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { GNOSIA_ROLE_GUIDE } from '../data/gnosiaData';
 import { ROLE_ORDER, ROLES, UI_COPY } from '../data/gameData';
-import { GameMode, Language, RoleId } from '../types/game';
+import { GameMode, Language, PlayMode, RoleId } from '../types/game';
+import { GnosiaRoleIcon } from './GnosiaRoleIcon';
 import { RoleCardArt } from './RoleCardArt';
 
 interface RoleGuideDrawerProps {
   open: boolean;
   gameMode: GameMode;
+  gnosiaPlayMode?: PlayMode;
   highlightedRole: RoleId | null;
   lang: Language;
   onClose: () => void;
@@ -16,6 +18,7 @@ interface RoleGuideDrawerProps {
 export function RoleGuideDrawer({
   open,
   gameMode,
+  gnosiaPlayMode = 'PHYSICAL',
   highlightedRole,
   lang,
   onClose,
@@ -87,23 +90,35 @@ export function RoleGuideDrawer({
                   ? 'pixel-box pixel-box-blue'
                   : 'pixel-box';
 
+                const showGnosiaIcon = gnosiaPlayMode === 'DIGITAL' || Boolean(entry.digitalOnly);
+                const canLie = entry.id === 'gnosia' || entry.id === 'phantom_ac_follower';
+
                 return (
                   <article
                     key={entry.id}
                     className={`${boxStyle} grid items-center gap-6 p-6 sm:grid-cols-12`}
                   >
-                    <div className="mx-auto w-36 shrink-0 sm:col-span-4 sm:w-full">
-                      <RoleCardArt roleId={entry.cardId} />
+                    <div className="mx-auto w-32 shrink-0 sm:col-span-4 sm:w-full">
+                      {showGnosiaIcon ? (
+                        <GnosiaRoleIcon role={entry.gnosiaIcon} variant="card" showLabel lang={lang} />
+                      ) : (
+                        <RoleCardArt roleId={entry.cardId} />
+                      )}
                     </div>
 
                     <div className="flex flex-col justify-center sm:col-span-8">
                       <p className="text-sm font-medium text-[#9AA6BC]">
                         {entry.physicalCardName[lang]}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                      <div className="mt-1 flex flex-wrap items-center gap-2.5">
                         <h3 className="font-display text-2xl text-[#F3EFE6] sm:text-3xl">
                           {entry.gnosiaRoleName[lang]}
                         </h3>
+                        {canLie && (
+                          <span className="border-2 border-[#C93B34] bg-[#FEE2E2] px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wide text-[#B91C1C]">
+                            {lang === 'de' ? 'Darf lügen' : 'Can tell lies'}
+                          </span>
+                        )}
                       </div>
                       <p
                         className={`mt-1 text-base font-semibold ${
@@ -127,12 +142,17 @@ export function RoleGuideDrawer({
 
               <section className="pixel-box pixel-box-blue p-6 sm:p-7">
                 <h3 className="font-display text-xl text-[#38BDF8] sm:text-2xl">
-                  {lang === 'de' ? 'Siegbedingungen (Gnosia)' : 'Victory Conditions (Gnosia)'}
+                  {lang === 'de' ? 'Regeln & Siegbedingungen (Gnosia)' : 'Rules & Victory Conditions (Gnosia)'}
                 </h3>
                 <ul className="mt-4 space-y-3 text-lg leading-relaxed text-[#E2DDD2] sm:text-xl">
                   <li>
                     {lang === 'de'
-                      ? 'Crew gewinnt: Alle Gnosia wurden per Abstimmung in den Cold Sleep geschickt.'
+                      ? 'Lügen-Regel: Nur Gnosia und der AC-Anhänger dürfen in der Diskussion lügen (z. B. falsche Rollen oder Prüfergebnisse behaupten). Alle Crew-Rollen sagen die Wahrheit.'
+                      : 'Lying Rule: Only Gnosia and the AC Follower can tell lies during discussion (e.g. faking role claims or reports). All Crew roles tell the truth.'}
+                  </li>
+                  <li>
+                    {lang === 'de'
+                      ? 'Crew gewinnt: Alle Gnosia wurden per Abstimmung in den Kälteschlaf geschickt.'
                       : 'Crew wins: All Gnosia have been voted into Cold Sleep.'}
                   </li>
                   <li>
@@ -142,7 +162,7 @@ export function RoleGuideDrawer({
                   </li>
                   <li>
                     {lang === 'de'
-                      ? 'Geheimrolle Phantom Thief: Zählt als Guardian Angel zur Crew — als AC Follower gewinnt er zusammen mit den Gnosia.'
+                      ? 'Geheimrolle Phantomdieb: Zählt als Schutzengel zur Crew — als AC-Anhänger gewinnt er zusammen mit den Gnosia.'
                       : 'Secret Phantom Thief: Wins with Crew as Guardian Angel, or wins alongside Gnosia as AC Follower.'}
                   </li>
                 </ul>

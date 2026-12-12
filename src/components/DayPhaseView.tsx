@@ -1,7 +1,18 @@
-import { ArrowRight, FastForward, Pause, Play, Plus, RotateCw } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  FastForward,
+  Pause,
+  Play,
+  Plus,
+  RotateCw,
+  Smartphone,
+  Vote,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { UI_COPY } from '../data/gameData';
-import { Language } from '../types/game';
+import { OnwRoomPlayerDoc, OnwRoomVoteDoc } from '../services/onwRoomService';
+import { Language, PlayMode } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 import { RoleCardArt } from './RoleCardArt';
 
@@ -9,10 +20,16 @@ interface DayPhaseViewProps {
   lang: Language;
   soundEnabled: boolean;
   playerCount: number;
+  playMode?: PlayMode;
+  digitalPlayers?: OnwRoomPlayerDoc[];
+  digitalVotes?: OnwRoomVoteDoc[];
+  digitalRoundNumber?: number;
+  onStartDigitalVoting?: () => void;
+  onFinalizeDigitalVote?: () => void;
   onProceedToOutcome: () => void;
 }
 
-type DayStage = 'DISCUSSION' | 'VOTE_COUNTDOWN' | 'FLIP_CARDS';
+type DayStage = 'DISCUSSION' | 'VOTE_COUNTDOWN' | 'FLIP_CARDS' | 'DIGITAL_VOTING';
 
 const FIVE_MINUTES_SEC = 300;
 const VOTE_COUNTDOWN_START = 5;
@@ -27,6 +44,12 @@ function formatClock(totalSeconds: number): string {
 export function DayPhaseView({
   lang,
   soundEnabled,
+  playMode = 'PHYSICAL',
+  digitalPlayers = [],
+  digitalVotes = [],
+  digitalRoundNumber = 1,
+  onStartDigitalVoting,
+  onFinalizeDigitalVote,
   onProceedToOutcome,
 }: DayPhaseViewProps) {
   const copy = UI_COPY[lang];
@@ -38,6 +61,10 @@ export function DayPhaseView({
 
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
+  const autoFinalizedRef = useRef(false);
+
+  const roundVotes = digitalVotes.filter((v) => v.roundNumber === digitalRoundNumber);
+  const votedSlotIds = new Set(roundVotes.map((v) => v.voterSlotId));
 
   // Spoken phase announcement when entering the Day Discussion phase
   useEffect(() => {
@@ -61,8 +88,14 @@ export function DayPhaseView({
     if (stage !== 'DISCUSSION' || isPaused) return;
 
     if (timeLeft <= 0) {
-      setVoteSeconds(VOTE_COUNTDOWN_START);
-      setStage('VOTE_COUNTDOWN');
+      if (playMode === 'DIGITAL') {
+        autoFinalizedRef.current = false;
+        setStage('DIGITAL_VOTING');
+        onStartDigitalVoting?.();
+      } else {
+        setVoteSeconds(VOTE_COUNTDOWN_START);
+        setStage('VOTE_COUNTDOWN');
+      }
       return;
     }
 
@@ -75,9 +108,34 @@ export function DayPhaseView({
     }, 1000);
 
     return () => window.clearTimeout(timer);
-  }, [stage, timeLeft, isPaused]);
+  }, [stage, timeLeft, isPaused, playMode, onStartDigitalVoting]);
 
-  // Automatic 5-second Voting Countdown right when Discussion ends
+  // Spoken cue when entering Digital Mobile Voting
+  useEffect(() => {
+    if (stage !== 'DIGITAL_VOTING') return;
+    audioEngine.playBellChime('vote', soundEnabledRef.current);
+    audioEngine.speak(
+      lang === 'de'
+        ? 'Die Abstimmung ist eröffnet! Bitte stimmt jetzt geheim auf eurem Handy ab.'
+        : 'Voting is now open! Please cast your secret vote on your phone now.',
+      lang,
+      soundEnabledRef.current
+    );
+  }, [stage, lang]);
+
+  // Auto-finalize Digital Mode voting once all connected players have voted
+  useEffect(() => {
+    if (stage !== 'DIGITAL_VOTING' || autoFinalizedRef.current) return;
+    if (digitalPlayers.length > 0 && roundVotes.length >= digitalPlayers.length) {
+      autoFinalizedRef.current = true;
+      const timer = window.setTimeout(() => {
+        onFinalizeDigitalVote?.();
+      }, 1100);
+      return () => window.clearTimeout(timer);
+    }
+  }, [stage, digitalPlayers.length, roundVotes.length, onFinalizeDigitalVote]);
+
+  // Automatic 5-second Voting Countdown right when Discussion ends (Physical Mode)
   useEffect(() => {
     if (stage !== 'VOTE_COUNTDOWN') return;
 
@@ -132,8 +190,14 @@ export function DayPhaseView({
     audioEngine.unlock();
     setIsPaused(false);
     setTimeLeft(0);
-    setVoteSeconds(VOTE_COUNTDOWN_START);
-    setStage('VOTE_COUNTDOWN');
+    if (playMode === 'DIGITAL') {
+      autoFinalizedRef.current = false;
+      setStage('DIGITAL_VOTING');
+      onStartDigitalVoting?.();
+    } else {
+      setVoteSeconds(VOTE_COUNTDOWN_START);
+      setStage('VOTE_COUNTDOWN');
+    }
   };
 
   const handleAddThirtySec = () => {
@@ -147,7 +211,90 @@ export function DayPhaseView({
     setStage('VOTE_COUNTDOWN');
   };
 
-  // STAGE 3: FLIP CARDS REVEAL STEP (after voting countdown completes)
+  // DIGITAL MODE LIVE MOBILE VOTING STAGE
+  if (stage === 'DIGITAL_VOTING') {
+    return (
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1320px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+        <div className="pixel-box pixel-box-crimson p-7 sm:p-10 lg:p-14">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3 text-[#D6B26E]">
+              <Smartphone className="h-7 w-7" aria-hidden="true" />
+              <span className="font-display text-xl font-bold uppercase tracking-wider">
+                {lang === 'de' ? 'Mobile Abstimmung läuft' : 'Mobile Voting Open'}
+              </span>
+            </div>
+
+            <span className="font-mono text-2xl font-bold tabular-nums text-[#F3EFE6] sm:text-3xl">
+              {roundVotes.length} / {digitalPlayers.length}{' '}
+              {lang === 'de' ? 'Stimmen' : 'Votes'}
+            </span>
+          </div>
+
+          <h1 className="mt-4 font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl">
+            {lang === 'de'
+              ? 'Jetzt auf dem Handy abstimmen!'
+              : 'Cast Your Vote on Your Phone!'}
+          </h1>
+
+          <p className="mt-3 max-w-3xl text-xl text-[#E2DDD2] sm:text-2xl">
+            {lang === 'de'
+              ? 'Jeder Spieler wählt geheim einen Verdächtigen oder „Friedliches Dorf“. Sobald alle Stimmen eingegangen sind, erfolgt die Auswertung automatisch.'
+              : 'Each player secretly votes for a suspect or “Peaceful Village”. Evaluation runs automatically as soon as all votes arrive.'}
+          </p>
+
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {digitalPlayers.map((p) => {
+              const hasVoted = votedSlotIds.has(p.slotId);
+              return (
+                <div
+                  key={p.slotId}
+                  className={`flex items-center justify-between gap-3 border-2 px-5 py-4 ${
+                    hasVoted
+                      ? 'border-emerald-400/70 bg-emerald-500/15'
+                      : 'border-[#E5D6B3]/25 bg-[#0F1524]'
+                  }`}
+                >
+                  <span className="truncate font-display text-xl font-bold text-[#F3EFE6]">
+                    {p.name}
+                  </span>
+                  {hasVoted ? (
+                    <Check
+                      className="h-6 w-6 shrink-0 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Vote
+                      className="h-5 w-5 shrink-0 text-[#9AA6BC]/60"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-9 flex flex-wrap items-center justify-end gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                autoFinalizedRef.current = true;
+                audioEngine.stopSpeech();
+                onFinalizeDigitalVote?.();
+              }}
+              className="pixel-btn pixel-btn-primary inline-flex min-h-[68px] items-center justify-center gap-3 px-10 py-4 font-display text-xl whitespace-nowrap"
+            >
+              <span>
+                {lang === 'de' ? 'Abstimmung jetzt auswerten' : 'Evaluate Votes Now'}
+              </span>
+              <ArrowRight className="h-6 w-6" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // STAGE 3: FLIP CARDS REVEAL STEP (Physical Mode)
   if (stage === 'FLIP_CARDS') {
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
@@ -296,7 +443,13 @@ export function DayPhaseView({
                 className="pixel-btn pixel-btn-primary inline-flex min-h-[68px] items-center justify-center gap-3 px-9 py-4 font-display text-lg sm:text-xl whitespace-nowrap"
               >
                 <FastForward className="h-6 w-6" aria-hidden="true" />
-                <span>{copy.btnZeroTime}</span>
+                <span>
+                  {playMode === 'DIGITAL'
+                    ? lang === 'de'
+                      ? 'Abstimmung auf Handys starten'
+                      : 'Start Mobile Voting'
+                    : copy.btnZeroTime}
+                </span>
               </button>
 
               <button

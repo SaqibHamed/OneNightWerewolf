@@ -21,7 +21,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       en: 'Open your eyes. Look at either one player’s card or both face-down cards in the center.',
     },
     tip: {
-      de: 'Siehst du beide Werwölfe in der Mitte, wisst ihr, dass die „Peaceful Village Route“ nötig ist — sofern der Phantom Thief nichts vertauscht.',
+      de: 'Siehst du beide Werwölfe in der Mitte, wisst ihr, dass ein „Friedliches Dorf“ vorliegt — sofern der Phantomdieb nichts vertauscht.',
       en: 'If you spot both Werewolves in the center, you know the Peaceful Village Route is in play — unless the Phantom Thief changes things.',
     },
   },
@@ -43,8 +43,8 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       en: 'Open your eyes and find out who else is a Werewolf.',
     },
     tip: {
-      de: 'Du darfst in der Diskussion frei lügen, um deine wahre Identität zu verbergen — Hauptsache, mindestens ein Werwolf überlebt.',
-      en: 'You may lie freely during the day to hide your identity — if at least one Werewolf survives, your team wins.',
+      de: 'Du darfst in der Diskussion frei lügen, um deine wahre Identität zu verbergen — Hauptsache, kein Werwolf wird gewählt.',
+      en: 'You may lie freely during the day to hide your identity — as long as no Werewolf is voted out, your team wins.',
     },
   },
   phantom_thief: {
@@ -53,7 +53,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     teamKey: 'village',
     team: { de: 'Menschen-Team (wechselt bei Tausch)', en: 'Human Team (swaps on exchange)' },
     japaneseName: '怪盗',
-    name: { de: 'Phantom Thief', en: 'Phantom Thief' },
+    name: { de: 'Phantomdieb', en: 'Phantom Thief' },
     subtitle: { de: '3. Nachtaktion · 10 Sek.', en: '3rd Night Action · 10 sec' },
     nightOrder: 3,
     summary: {
@@ -87,7 +87,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
       en: 'Keep your eyes closed throughout the entire night phase. During the day, expose the Werewolves without eliminating an innocent human.',
     },
     tip: {
-      de: 'Wenn niemand ein Werwolf ist, führt euer Dorf gemeinsam zur „Peaceful Village Route“.',
+      de: 'Wenn niemand ein Werwolf ist, führt euer Dorf gemeinsam zum „Friedlichen Dorf“.',
       en: 'If no player holds a Werewolf card, guide the group toward the Peaceful Village Route.',
     },
   },
@@ -106,7 +106,7 @@ export const ROLE_ORDER: RoleId[] = [
  * Always includes: 2 Werewolves, 1 Sorcerer (Zauberer), 1 Phantom Thief, and Villagers.
  */
 export function getDeckComposition(playerCount: number): DeckComposition {
-  const clamped = Math.max(3, Math.min(7, playerCount));
+  const clamped = Math.max(2, Math.min(7, playerCount));
   const villagers = clamped - 2;
   return {
     playerCount: clamped,
@@ -240,7 +240,7 @@ export const NIGHT_SEQUENCE: NightPhaseConfig[] = [
     roleId: 'phantom_thief',
     durationSec: 10,
     title: {
-      de: 'Phantom Thief Phase',
+      de: 'Phantomdieb-Phase',
       en: 'Phantom Thief Phase',
     },
     subtitle: {
@@ -248,15 +248,15 @@ export const NIGHT_SEQUENCE: NightPhaseConfig[] = [
       en: 'Step 3 of 3 · Secret Exchange',
     },
     spokenStart: {
-      de: 'Phantom Thief, öffne deine Augen. Tausche deine Karte mit einer beliebigen verdeckten Karte und schau dir deine neue Karte nach dem Wechsel an.',
+      de: 'Phantomdieb, öffne deine Augen. Tausche deine Karte mit einer beliebigen verdeckten Karte und schau dir deine neue Karte nach dem Wechsel an.',
       en: 'Phantom Thief, open your eyes. Swap your card with any face-down card and look at your new card after the exchange.',
     },
     spokenStartShort: {
-      de: 'Phantom Thief, öffne deine Augen.',
+      de: 'Phantomdieb, öffne deine Augen.',
       en: 'Phantom Thief, open your eyes.',
     },
     spokenEnd: {
-      de: 'Phantom Thief, schließe deine Augen.',
+      de: 'Phantomdieb, schließe deine Augen.',
       en: 'Phantom Thief, close your eyes.',
     },
     actionHint: {
@@ -264,7 +264,7 @@ export const NIGHT_SEQUENCE: NightPhaseConfig[] = [
       en: 'Open your eyes. Swap your card with any face-down card and look at your new card after the exchange.',
     },
     shortHint: {
-      de: 'Phantom Thief, öffne deine Augen.',
+      de: 'Phantomdieb, öffne deine Augen.',
       en: 'Phantom Thief, open your eyes.',
     },
   },
@@ -291,16 +291,16 @@ export const OUTCOME_CONTENT: Record<
       en: 'Human Team Wins',
     },
     description: {
-      de: 'Die Werwölfe wurden enttarnt und mindestens ein Dorfbewohner überlebt die Nacht.',
-      en: 'Werewolves were caught in the vote and at least one villager survives.',
+      de: 'Mindestens ein Werwolf wurde in der Abstimmung enttarnt — damit gewinnt das Menschen-Team (auch wenn ein zweiter Wolf überlebt).',
+      en: 'At least one Werewolf was caught in the vote — the Human Team wins (even if a second Werewolf survives).',
     },
     summaryHeadline: {
       de: 'Das Menschen-Team gewinnt!',
       en: 'Human Team Wins!',
     },
     summaryBody: {
-      de: 'Die Werwölfe wurden durch kluge Diskussion entlarvt. Alle Spieler des Menschen-Teams triumphieren in dieser Nacht.',
-      en: 'Sharp deduction exposed the Werewolves before they could strike. Every player on the Human Team wins this round.',
+      de: 'Mindestens ein Werwolf wurde durch kluge Diskussion entlarvt. Alle Spieler des Menschen-Teams triumphieren in dieser Nacht.',
+      en: 'Sharp deduction exposed at least one Werewolf before night fell. Every player on the Human Team wins this round.',
     },
     accent: 'gold',
   },
@@ -311,29 +311,29 @@ export const OUTCOME_CONTENT: Record<
     },
     badge: {
       de: 'Werwolf-Team gewinnt / Menschen verlieren',
-      en: 'Werewolf Team Wins',
+      en: 'Werewolf Team Wins / Humans Lose',
     },
     description: {
-      de: 'Mindestens ein Werwolf überlebt — oder es gab keinen Werwolf und ein Unschuldiger wurde gewählt.',
-      en: 'At least one Werewolf survived — or no Werewolf existed and an innocent player was voted out.',
+      de: 'Kein Werwolf wurde gewählt (alle Wölfe unter den Spielern überleben) — oder es gab keinen Werwolf und ein Unschuldiger wurde verbannt.',
+      en: 'No Werewolf was caught (all Werewolves among the players survive) — or no Werewolf existed and an innocent player was voted out.',
     },
     summaryHeadline: {
       de: 'Die Werwölfe entkommen in die Nacht!',
       en: 'Werewolves Survive the Night!',
     },
     summaryBody: {
-      de: 'Täuschung und Zweifel haben gesiegt: Mindestens ein Werwolf überlebt (oder ein unschuldiger Mensch wurde trotz friedlichem Dorf verbannt).',
-      en: 'Deception carried the day: at least one Werewolf survived the vote, or an innocent villager was eliminated with no Werewolf present.',
+      de: 'Täuschung und Zweifel haben gesiegt: Kein Werwolf wurde enttarnt (oder ein unschuldiger Mensch wurde trotz friedlichem Dorf verbannt).',
+      en: 'Deception carried the day: no Werewolf was caught, or an innocent villager was eliminated with no Werewolf present.',
     },
     accent: 'crimson',
   },
   PEACEFUL_VILLAGE: {
     title: {
-      de: 'Peaceful Village',
+      de: 'Friedliches Dorf',
       en: 'Peaceful Village',
     },
     badge: {
-      de: 'Peaceful Village Route · Menschen gewinnen',
+      de: 'Friedliches Dorf · Menschen gewinnen',
       en: 'Peaceful Village Route · Human Team Wins',
     },
     description: {
@@ -341,11 +341,11 @@ export const OUTCOME_CONTENT: Record<
       en: 'There was no Werewolf among the players and no player was killed.',
     },
     summaryHeadline: {
-      de: 'Peaceful Village — Alle überleben!',
+      de: 'Friedliches Dorf — Alle überleben!',
       en: 'Peaceful Village — Human Team Wins!',
     },
     summaryBody: {
-      de: 'Beide Werwolf-Karten lagen verdeckt in der Tischmitte und das Dorf hat sich gegen eine Hinrichtung entschieden. Gemeinsamer Sieg für das Menschen-Team!',
+      de: 'Beide Werwolf-Karten lagen verdeckt in der Tischmitte und das Dorf hat sich gegen eine Verbannung entschieden. Gemeinsamer Sieg für das Menschen-Team!',
       en: 'Both Werewolf cards rested in the center and the village chose peace. A unanimous victory for the Human Team!',
     },
     accent: 'emerald',
@@ -365,13 +365,13 @@ export const UI_COPY = {
     splashHeadline: 'Eine Nacht. Ein Urteil.',
     splashSub:
       'Steuere Karten-Setup, Nachtphasen (10s), Glockenschlag, Sprachansagen und den 5-Minuten-Tagtimer direkt am Tisch.',
-    btnStart: 'Start',
-    btnGuidedStart: 'Guided Start',
+    btnStart: 'Starten',
+    btnGuidedStart: 'Geführter Start',
     btnTestBell: 'Glockenschlag testen',
     splashMeta: 'Ab 10 Jahren · 3–7 Spieler · Physische Karten + App-Spielleiter',
     setupTitle: 'Spieleranzahl wählen',
     setupSub: 'Wähle 3 bis 7 Spieler. Die App zeigt das exakte Kartenset für euer physisches Deck.',
-    guidedStepLabel: (step: number, total: number) => `Geführtes Setup · Schritt ${step} von ${total}`,
+    guidedStepLabel: (step: number, total: number) => `Geführte Einrichtung · Schritt ${step} von ${total}`,
     playersUnit: 'Spieler',
     cardsTotalLabel: 'Karten gesamt',
     cardsPlayersLabel: 'Spielerkarten',
@@ -379,9 +379,9 @@ export const UI_COPY = {
     deckCompositionTitle: 'Kartenset für diese Runde',
     continueToDeal: 'Weiter zum Austeilen',
     back: 'Zurück',
-    dealTitle: 'Karten austeilen & Layout',
+    dealTitle: 'Karten austeilen & Aufbau',
     dealSub: 'Teilt jedem Spieler 1 Karte verdeckt aus und legt 2 Karten verdeckt in die Tischmitte.',
-    layoutHeading: 'Kartenlayout (Layout View)',
+    layoutHeading: 'Kartenlayout',
     layoutLegendPlayers: 'Spielerkarten (verdeckt)',
     layoutLegendCenter: '2 Karten in der Mitte (verdeckt)',
     layoutRule1: '1. Mischt das angezeigte Kartenset gründlich verdeckt.',
@@ -391,9 +391,9 @@ export const UI_COPY = {
     btnStartNight: 'Nachtphase starten',
     btnReadyCheck: 'Karten gezogen — Weiter',
     guidedStep3Title: 'Ton & Nachtvorbereitung',
-    guidedStep3Sub: 'Legt das Tablet oder Gerät gut hörbar an den Tisch. Beim Start ertönt ein Glockenschlag und die Stimme führt durch Zauberer, Werwölfe und Phantom Thief.',
+    guidedStep3Sub: 'Legt das Tablet oder Gerät gut hörbar an den Tisch. Beim Start ertönt ein Glockenschlag und die Stimme führt durch Zauberer, Werwölfe und Phantomdieb.',
     nightAudioTip: 'Sprachansagen & Glockenschlag bereit',
-    nightOrderSummary: 'Ablauf: Zauberer → Werwölfe → Phantom Thief → Glockenschlag',
+    nightOrderSummary: 'Ablauf: Zauberer → Werwölfe → Phantomdieb → Glockenschlag',
     addTenSec: '+10s verlängern',
     pause: 'Pause',
     resume: 'Fortsetzen',
@@ -409,7 +409,7 @@ export const UI_COPY = {
     btnZeroTime: 'Zeit auf 0 setzen (Abstimmen)',
     btnVoteNow: 'Ergebnis auswählen',
     dayTimeUp: 'Zeit abgelaufen — Abstimmung!',
-    dayTimeUpSub: 'Alle zeigen gleichzeitig auf die Person, die verbannt werden soll (oder entscheiden sich für Peaceful Village).',
+    dayTimeUpSub: 'Alle zeigen gleichzeitig auf die Person, die verbannt werden soll (oder entscheiden sich für ein Friedliches Dorf).',
     outcomeTitle: 'Wer hat diese Nacht gewonnen?',
     outcomeSub: 'Deckt die Karte der gewählten Person (oder die Mitte bei Friedlichem Dorf) auf und wählt das Ergebnis.',
     voteCountdownBtn: '3-2-1 Abstimmungs-Countdown',
@@ -421,12 +421,12 @@ export const UI_COPY = {
     werewolfWinsLabel: 'Werwölfe',
     peacefulLabel: 'Friedlich',
     rolesDrawerTitle: 'Rollen & Regeln',
-    rolesDrawerSub: 'Akihisa Okui · Illustrator: Emiko Hayashi',
+    rolesDrawerSub: 'Akihisa Okui · Illustratorin: Emiko Hayashi',
     rolesWinConditions: 'Abstimmung & Siegbedingungen',
-    winVillage: 'Menschen-Team gewinnt: Alle Werwölfe werden gewählt und mind. 1 Dorfbewohner überlebt.',
-    winWerewolf: 'Werwolf-Team gewinnt: Mindestens 1 Werwolf überlebt die Nacht.',
-    winNoWolfFail: 'Menschen verlieren: Kein Werwolf im Spiel, aber mindestens 1 Spieler wird gewählt.',
-    winPeaceful: 'Peaceful Village Route: Kein Werwolf im Spiel und niemand wird gewählt → Menschen gewinnen!',
+    winVillage: 'Menschen-Team gewinnt: Mindestens 1 Werwolf wird gewählt (auch bei Gleichstand mit einem Dorfbewohner).',
+    winWerewolf: 'Werwolf-Team gewinnt: Mindestens 1 Werwolf ist im Spiel und KEIN Werwolf wird gewählt.',
+    winNoWolfFail: 'Menschen verlieren (Niemand gewinnt): Kein Werwolf im Spiel, aber mindestens 1 Spieler wird gewählt.',
+    winPeaceful: 'Friedliches Dorf: Kein Werwolf im Spiel und niemand wird gewählt → Menschen gewinnen!',
     close: 'Schließen',
     soundMutedHint: 'Ton ist stummgeschaltet',
     phaseDurationSetting: 'Zeit pro Nachtrolle',
@@ -501,10 +501,10 @@ export const UI_COPY = {
     rolesDrawerTitle: 'Roles & Rules',
     rolesDrawerSub: 'Akihisa Okui · Illustrator: Emiko Hayashi',
     rolesWinConditions: 'Vote & Victory Conditions',
-    winVillage: 'Human Team wins: Werewolves are eliminated and at least 1 villager survives.',
-    winWerewolf: 'Werewolf Team wins: At least 1 Werewolf survives the night.',
-    winNoWolfFail: 'Human Team loses: There is no Werewolf and at least 1 player gets killed.',
-    winPeaceful: 'Peaceful Village Route: No Werewolf and no player gets killed → Human Team wins!',
+    winVillage: 'Human Team wins: At least 1 Werewolf is voted out (even in a tie with a villager).',
+    winWerewolf: 'Werewolf Team wins: At least 1 Werewolf is in play and NO Werewolf is voted out.',
+    winNoWolfFail: 'Human Team loses (no winner): No Werewolf is in play, yet at least 1 player gets voted out.',
+    winPeaceful: 'Peaceful Village Route: No Werewolf and no player gets voted out → Human Team wins!',
     close: 'Close',
     soundMutedHint: 'Audio is currently muted',
     phaseDurationSetting: 'Night Turn Length',

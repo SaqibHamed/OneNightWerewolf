@@ -1,7 +1,8 @@
-import { Bell, Pause, Play, Plus, SkipForward } from 'lucide-react';
+import { Bell, Pause, Play, Plus, SkipForward, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GUIDED_EXTRA_SECONDS, NIGHT_SEQUENCE, ROLES, UI_COPY } from '../data/gameData';
-import { Language } from '../types/game';
+import { OnwRoomNightStep } from '../services/onwRoomService';
+import { Language, PlayMode } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 import { RoleCardArt } from './RoleCardArt';
 
@@ -10,6 +11,9 @@ interface NightPhaseViewProps {
   lang: Language;
   soundEnabled: boolean;
   nightPhaseSeconds: number;
+  playMode?: PlayMode;
+  digitalStatusNote?: string | null;
+  onStepChange?: (step: OnwRoomNightStep) => void;
   onNightComplete: () => void;
 }
 
@@ -28,6 +32,9 @@ export function NightPhaseView({
   lang,
   soundEnabled,
   nightPhaseSeconds,
+  playMode = 'PHYSICAL',
+  digitalStatusNote = null,
+  onStepChange,
   onNightComplete,
 }: NightPhaseViewProps) {
   const copy = UI_COPY[lang];
@@ -138,6 +145,14 @@ export function NightPhaseView({
 
     const phase = NIGHT_SEQUENCE[timerState.phaseIndex];
 
+    if (onStepChange) {
+      if (timerState.stage === 'INTERMISSION') {
+        onStepChange('INTERMISSION');
+      } else {
+        onStepChange(phase.id as OnwRoomNightStep);
+      }
+    }
+
     if (timerState.stage === 'INTERMISSION') {
       const closingLine = phase.spokenEnd[lang];
       if (closingLine) {
@@ -167,7 +182,15 @@ export function NightPhaseView({
       clearVoiceDelay();
       audioEngine.stopSpeech();
     };
-  }, [timerState.phaseIndex, timerState.stage, timerState.completed, lang, guided, clearVoiceDelay]);
+  }, [
+    timerState.phaseIndex,
+    timerState.stage,
+    timerState.completed,
+    lang,
+    guided,
+    clearVoiceDelay,
+    onStepChange,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -307,6 +330,18 @@ export function NightPhaseView({
           <p className="mt-4 max-w-2xl text-xl leading-relaxed text-[#E2DDD2] sm:text-2xl lg:text-3xl">
             {instructionText}
           </p>
+
+          {playMode === 'DIGITAL' && !isIntermission && phaseIndex > 0 && (
+            <div className="mt-4 inline-flex items-center gap-2.5 border-2 border-[#D6B26E]/45 bg-[#121928] px-4 py-2 text-base font-bold text-[#D6B26E]">
+              <Smartphone className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>
+                {digitalStatusNote ??
+                  (lang === 'de'
+                    ? 'Aktion läuft geheim auf dem Handy…'
+                    : 'Action running secretly on phone…')}
+              </span>
+            </div>
+          )}
 
           {/* Giant Timer + Primary Pixel Controls */}
           <div className="mt-8 flex w-full flex-col items-center gap-8 sm:flex-row sm:gap-10">

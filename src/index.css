@@ -278,9 +278,15 @@
 }
 
 .theme-gnosia .pixel-box-gold {
-  --px-bg: rgba(255, 253, 246, 0.94);
-  --px-border: #B87D18;
-  --px-border-soft: rgba(184, 125, 24, 0.45);
+  --px-bg: rgba(255, 255, 255, 0.94);
+  --px-border: #0284C7;
+  --px-border-soft: rgba(2, 132, 199, 0.45);
+}
+
+.theme-gnosia .pixel-box-slate {
+  --px-bg: rgba(241, 245, 249, 0.94);
+  --px-border: #94A3B8;
+  --px-border-soft: rgba(100, 116, 139, 0.42);
 }
 
 .theme-gnosia .pixel-box-crimson {
@@ -381,15 +387,15 @@
 }
 
 .theme-gnosia .pixel-btn-gold {
-  --px-bg: #D99B26;
-  --px-border: #9E680C;
-  --px-btn-inner: rgba(255, 255, 255, 0.45);
-  color: #090D16;
+  --px-bg: #0284C7;
+  --px-border: #0369A1;
+  --px-btn-inner: rgba(255, 255, 255, 0.42);
+  color: #FFFFFF;
 }
 
 .theme-gnosia .pixel-btn-gold:hover:not(:disabled) {
-  --px-bg: #E5A935;
-  --px-border: #855608;
+  --px-bg: #0369A1;
+  --px-border: #075985;
 }
 
 .theme-gnosia .pixel-btn-primary {
@@ -430,7 +436,7 @@
   color: #4C688A;
 }
 .theme-gnosia .text-\[\#D6B26E\] {
-  color: #9A630F;
+  color: #0284C7;
 }
 .theme-gnosia .text-\[\#38BDF8\] {
   color: #0284C7;
@@ -452,7 +458,7 @@
 
 .theme-gnosia .pixel-btn-gold,
 .theme-gnosia .pixel-btn-gold * {
-  color: #090D16;
+  color: #FFFFFF;
 }
 
 /* Clean light surfaces for inputs, status chips, and dividers inside Gnosia Mode */

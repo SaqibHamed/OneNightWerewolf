@@ -16,8 +16,12 @@ service cloud.firestore {
       return id is string && id.size() >= 12 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isValidSlotId(slotId) {
-      return slotId is string && slotId.matches('^[1-8]$');
+    function isValidGnosiaSlotId(slotId) {
+      return slotId is string && slotId.matches('^([1-9]|1[0-2])$');
+    }
+
+    function isValidOnwSlotId(slotId) {
+      return slotId is string && slotId.matches('^[1-7]$');
     }
 
     function incoming() {
@@ -28,39 +32,53 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function roomExists(roomId) {
+    function gnosiaRoomExists(roomId) {
       return exists(/databases/$(database)/documents/gnosia_rooms/$(roomId));
     }
 
-    function getRoom(roomId) {
+    function getGnosiaRoom(roomId) {
       return get(/databases/$(database)/documents/gnosia_rooms/$(roomId));
     }
 
-    // Validation Blueprint: GnosiaRoom
-    function isValidRoom(data, roomId) {
+    function onwRoomExists(roomId) {
+      return exists(/databases/$(database)/documents/onw_rooms/$(roomId));
+    }
+
+    function getOnwRoom(roomId) {
+      return get(/databases/$(database)/documents/onw_rooms/$(roomId));
+    }
+
+    // ==================== GNOSIA VALIDATION BLUEPRINTS ====================
+    function isValidGnosiaRoom(data, roomId) {
       return data.keys().hasAll([
-          'roomId', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
-          'secretPhantomRole', 'voteRoundKey', 'voteCandidateIds',
+          'roomId', 'playMode', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
+          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor',
+          'voteRoundKey', 'voteCandidateIds',
           'lastMorningEliminated', 'lastColdSleepName', 'winner',
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'roomId', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
-          'secretPhantomRole', 'voteRoundKey', 'voteCandidateIds',
+          'roomId', 'playMode', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
+          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor',
+          'voteRoundKey', 'voteCandidateIds',
           'lastMorningEliminated', 'lastColdSleepName', 'winner',
           'createdAt', 'updatedAt'
         ])
         && data.roomId == roomId
         && isValidRoomId(data.roomId)
+        && data.playMode in ['PHYSICAL', 'DIGITAL']
         && data.phase in ['LOBBY', 'NIGHT', 'MORNING', 'DAY', 'VOTING', 'VOTE_TALLY', 'POST_VOTE', 'OUTCOME', 'SUMMARY']
-        && data.nightStep in ['NONE', 'NIGHT_FALL', 'ENGINEER', 'PHANTOM_THIEF', 'GNOSIA']
+        && data.nightStep in ['NONE', 'NIGHT_FALL', 'ENGINEER', 'DOCTOR', 'PHANTOM_THIEF', 'GNOSIA']
         && data.cycle is int && data.cycle >= 0 && data.cycle <= 50
-        && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 8
-        && data.gnosiaCount is int && data.gnosiaCount >= 1 && data.gnosiaCount <= 2
+        && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 12
+        && data.gnosiaCount is int && data.gnosiaCount >= 1 && data.gnosiaCount <= 3
         && data.secretPhantomRole in ['GUARDIAN_ANGEL', 'AC_FOLLOWER']
+        && data.hasGuardianAngel is bool
+        && data.hasAcFollower is bool
+        && data.hasDoctor is bool
         && data.voteRoundKey is string && data.voteRoundKey.size() <= 32 && data.voteRoundKey.matches('^[a-zA-Z0-9_\\-]*$')
-        && data.voteCandidateIds is list && data.voteCandidateIds.size() <= 8
-        && (data.voteCandidateIds.size() == 0 || (data.voteCandidateIds[0] is int && data.voteCandidateIds[0] >= 1 && data.voteCandidateIds[0] <= 8))
+        && data.voteCandidateIds is list && data.voteCandidateIds.size() <= 12
+        && (data.voteCandidateIds.size() == 0 || (data.voteCandidateIds[0] is int && data.voteCandidateIds[0] >= 1 && data.voteCandidateIds[0] <= 12))
         && data.lastMorningEliminated is string && data.lastMorningEliminated.size() <= 40
         && data.lastColdSleepName is string && data.lastColdSleepName.size() <= 40
         && data.winner in ['NONE', 'CREW', 'GNOSIA']
@@ -68,8 +86,7 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Validation Blueprint: GnosiaRoomPlayer
-    function isValidRoomPlayer(data, slotId) {
+    function isValidGnosiaRoomPlayer(data, slotId) {
       return data.keys().hasAll([
           'slotId', 'name', 'deviceId', 'cardRole', 'status',
           'nightActionCycle', 'nightTargetId', 'joinedAt', 'updatedAt'
@@ -78,100 +95,219 @@ service cloud.firestore {
           'slotId', 'name', 'deviceId', 'cardRole', 'status',
           'nightActionCycle', 'nightTargetId', 'joinedAt', 'updatedAt'
         ])
-        && data.slotId is int && data.slotId >= 1 && data.slotId <= 8
+        && data.slotId is int && data.slotId >= 1 && data.slotId <= 12
         && string(data.slotId) == slotId
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
         && data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.cardRole in ['NONE', 'werewolf', 'fortune_teller', 'phantom_thief', 'villager']
+        && data.cardRole in ['NONE', 'werewolf', 'fortune_teller', 'doctor', 'phantom_thief', 'guardian_angel', 'ac_follower', 'villager']
         && data.status in ['ALIVE', 'COLD_SLEEP', 'ELIMINATED']
         && data.nightActionCycle is int && data.nightActionCycle >= 0 && data.nightActionCycle <= 50
-        && data.nightTargetId is int && data.nightTargetId >= 0 && data.nightTargetId <= 8
+        && data.nightTargetId is int && data.nightTargetId >= 0 && data.nightTargetId <= 12
         && data.joinedAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    // Validation Blueprint: GnosiaRoomVote
-    function isValidRoomVote(data, voteId) {
+    function isValidGnosiaRoomVote(data, voteId) {
       return data.keys().hasAll(['voteRoundKey', 'voterSlotId', 'targetSlotId', 'deviceId', 'createdAt'])
         && data.keys().hasOnly(['voteRoundKey', 'voterSlotId', 'targetSlotId', 'deviceId', 'createdAt'])
         && data.voteRoundKey is string && data.voteRoundKey.size() >= 2 && data.voteRoundKey.size() <= 32 && data.voteRoundKey.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.voterSlotId is int && data.voterSlotId >= 1 && data.voterSlotId <= 8
-        && data.targetSlotId is int && data.targetSlotId >= 1 && data.targetSlotId <= 8
+        && data.voterSlotId is int && data.voterSlotId >= 1 && data.voterSlotId <= 12
+        && data.targetSlotId is int && data.targetSlotId >= 1 && data.targetSlotId <= 12
         && voteId == data.voteRoundKey + '_p' + string(data.voterSlotId)
         && data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.createdAt is timestamp;
     }
 
+    // ==================== ONE NIGHT WEREWOLF VALIDATION BLUEPRINTS ====================
+    function isValidOnwRoom(data, roomId) {
+      return data.keys().hasAll([
+          'roomId', 'phase', 'nightStep', 'playerCount', 'roundNumber',
+          'centerRoles', 'thiefActorSlotId', 'thiefSwapSlotId', 'seerDone',
+          'outcome', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomId', 'phase', 'nightStep', 'playerCount', 'roundNumber',
+          'centerRoles', 'thiefActorSlotId', 'thiefSwapSlotId', 'seerDone',
+          'outcome', 'createdAt', 'updatedAt'
+        ])
+        && data.roomId == roomId
+        && isValidRoomId(data.roomId)
+        && data.phase in ['LOBBY', 'DEALT', 'NIGHT', 'DAWN', 'DAY', 'VOTING', 'SUMMARY']
+        && data.nightStep in ['NONE', 'NIGHT_FALL', 'FORTUNE_TELLER', 'WEREWOLF', 'PHANTOM_THIEF', 'INTERMISSION']
+        && data.playerCount is int && data.playerCount >= 2 && data.playerCount <= 7
+        && data.roundNumber is int && data.roundNumber >= 1 && data.roundNumber <= 99
+        && data.centerRoles is list
+        && (data.centerRoles.size() == 0 || (data.centerRoles.size() == 2 && data.centerRoles.hasOnly(['werewolf', 'fortune_teller', 'phantom_thief', 'villager'])))
+        && data.thiefActorSlotId is int && data.thiefActorSlotId >= 0 && data.thiefActorSlotId <= 7
+        && data.thiefSwapSlotId is int && data.thiefSwapSlotId >= 0 && data.thiefSwapSlotId <= 7
+        && data.seerDone is bool
+        && data.outcome in ['NONE', 'WEREWOLVES_DEFEATED', 'WEREWOLVES_WIN', 'PEACEFUL_VILLAGE']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnwRoomPlayer(data, slotId) {
+      return data.keys().hasAll([
+          'slotId', 'name', 'deviceId', 'initialRole', 'ready', 'joinedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slotId', 'name', 'deviceId', 'initialRole', 'ready', 'joinedAt', 'updatedAt'
+        ])
+        && data.slotId is int && data.slotId >= 1 && data.slotId <= 7
+        && string(data.slotId) == slotId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.initialRole in ['NONE', 'werewolf', 'fortune_teller', 'phantom_thief', 'villager']
+        && data.ready is bool
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnwRoomVote(data, voteId) {
+      return data.keys().hasAll(['roundNumber', 'voterSlotId', 'targetSlotId', 'deviceId', 'createdAt'])
+        && data.keys().hasOnly(['roundNumber', 'voterSlotId', 'targetSlotId', 'deviceId', 'createdAt'])
+        && data.roundNumber is int && data.roundNumber >= 1 && data.roundNumber <= 99
+        && data.voterSlotId is int && data.voterSlotId >= 1 && data.voterSlotId <= 7
+        && data.targetSlotId is int && data.targetSlotId >= 0 && data.targetSlotId <= 7
+        && data.targetSlotId != data.voterSlotId
+        && voteId == 'r' + string(data.roundNumber) + '_p' + string(data.voterSlotId)
+        && data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    // ==================== GNOSIA ROOMS ====================
     match /gnosia_rooms/{roomId} {
-      // Unguessable QR roomId required; listing/enumerating rooms is strictly forbidden
       allow get: if isValidRoomId(roomId);
       allow list: if false;
 
       allow create: if isValidRoomId(roomId)
-        && isValidRoom(incoming(), roomId)
+        && isValidGnosiaRoom(incoming(), roomId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
       allow update: if isValidRoomId(roomId)
-        && isValidRoom(incoming(), roomId)
+        && isValidGnosiaRoom(incoming(), roomId)
         && incoming().roomId == existing().roomId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
-          'secretPhantomRole', 'voteRoundKey', 'voteCandidateIds',
+          'playMode', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
+          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor',
+          'voteRoundKey', 'voteCandidateIds',
           'lastMorningEliminated', 'lastColdSleepName', 'winner', 'updatedAt'
         ]);
 
       allow delete: if false;
 
       match /players/{slotId} {
-        // Master Gate: room must exist
-        allow get: if isValidRoomId(roomId) && isValidSlotId(slotId) && roomExists(roomId);
-        allow list: if isValidRoomId(roomId) && roomExists(roomId);
+        allow get: if isValidRoomId(roomId) && isValidGnosiaSlotId(slotId) && gnosiaRoomExists(roomId);
+        allow list: if isValidRoomId(roomId) && gnosiaRoomExists(roomId);
 
         allow create: if isValidRoomId(roomId)
-          && isValidSlotId(slotId)
-          && isValidRoomPlayer(incoming(), slotId)
+          && isValidGnosiaSlotId(slotId)
+          && isValidGnosiaRoomPlayer(incoming(), slotId)
           && incoming().joinedAt == request.time
           && incoming().updatedAt == request.time
-          && roomExists(roomId)
-          && incoming().slotId <= getRoom(roomId).data.playerCount;
+          && gnosiaRoomExists(roomId)
+          && incoming().slotId <= getGnosiaRoom(roomId).data.playerCount;
 
         allow update: if isValidRoomId(roomId)
-          && isValidSlotId(slotId)
-          && isValidRoomPlayer(incoming(), slotId)
+          && isValidGnosiaSlotId(slotId)
+          && isValidGnosiaRoomPlayer(incoming(), slotId)
           && incoming().slotId == existing().slotId
           && incoming().deviceId == existing().deviceId
           && incoming().joinedAt == existing().joinedAt
           && incoming().updatedAt == request.time
-          && roomExists(roomId)
-          && (
-            // Player self-update (name, dealt physical card role, or night action target)
-            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'cardRole', 'nightActionCycle', 'nightTargetId', 'updatedAt'])
-            // Host status/reset update (alive -> cold sleep / eliminated, or rematch reset)
-            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'status', 'cardRole', 'nightActionCycle', 'nightTargetId', 'updatedAt'])
-          );
+          && gnosiaRoomExists(roomId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'status', 'cardRole', 'nightActionCycle', 'nightTargetId', 'updatedAt'
+          ]);
 
         allow delete: if false;
       }
 
       match /votes/{voteId} {
-        allow get: if isValidRoomId(roomId) && isValidId(voteId) && roomExists(roomId);
-        allow list: if isValidRoomId(roomId) && roomExists(roomId);
+        allow get: if isValidRoomId(roomId) && isValidId(voteId) && gnosiaRoomExists(roomId);
+        allow list: if isValidRoomId(roomId) && gnosiaRoomExists(roomId);
 
         allow create: if isValidRoomId(roomId)
           && isValidId(voteId)
-          && isValidRoomVote(incoming(), voteId)
+          && isValidGnosiaRoomVote(incoming(), voteId)
           && incoming().createdAt == request.time
-          && roomExists(roomId)
-          && getRoom(roomId).data.phase == 'VOTING'
-          && getRoom(roomId).data.voteRoundKey == incoming().voteRoundKey
-          && (incoming().voterSlotId != incoming().targetSlotId || getRoom(roomId).data.playerCount == 1)
+          && gnosiaRoomExists(roomId)
+          && getGnosiaRoom(roomId).data.phase == 'VOTING'
+          && getGnosiaRoom(roomId).data.voteRoundKey == incoming().voteRoundKey
+          && (incoming().voterSlotId != incoming().targetSlotId || getGnosiaRoom(roomId).data.playerCount == 1)
           && exists(/databases/$(database)/documents/gnosia_rooms/$(roomId)/players/$(string(incoming().voterSlotId)))
           && get(/databases/$(database)/documents/gnosia_rooms/$(roomId)/players/$(string(incoming().voterSlotId))).data.status == 'ALIVE';
 
-        // Votes are immutable once cast (1 vote per voter per round enforced by deterministic voteId)
+        allow update, delete: if false;
+      }
+    }
+
+    // ==================== ONE NIGHT WEREWOLF ROOMS ====================
+    match /onw_rooms/{roomId} {
+      allow get: if isValidRoomId(roomId);
+      allow list: if false;
+
+      allow create: if isValidRoomId(roomId)
+        && isValidOnwRoom(incoming(), roomId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidRoomId(roomId)
+        && isValidOnwRoom(incoming(), roomId)
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'phase', 'nightStep', 'playerCount', 'roundNumber',
+          'centerRoles', 'thiefActorSlotId', 'thiefSwapSlotId', 'seerDone',
+          'outcome', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      match /players/{slotId} {
+        allow get: if isValidRoomId(roomId) && isValidOnwSlotId(slotId) && onwRoomExists(roomId);
+        allow list: if isValidRoomId(roomId) && onwRoomExists(roomId);
+
+        allow create: if isValidRoomId(roomId)
+          && isValidOnwSlotId(slotId)
+          && isValidOnwRoomPlayer(incoming(), slotId)
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && onwRoomExists(roomId)
+          && incoming().slotId <= getOnwRoom(roomId).data.playerCount;
+
+        allow update: if isValidRoomId(roomId)
+          && isValidOnwSlotId(slotId)
+          && isValidOnwRoomPlayer(incoming(), slotId)
+          && incoming().slotId == existing().slotId
+          && incoming().deviceId == existing().deviceId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && onwRoomExists(roomId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'initialRole', 'ready', 'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+
+      match /votes/{voteId} {
+        allow get: if isValidRoomId(roomId) && isValidId(voteId) && onwRoomExists(roomId);
+        allow list: if isValidRoomId(roomId) && onwRoomExists(roomId);
+
+        allow create: if isValidRoomId(roomId)
+          && isValidId(voteId)
+          && isValidOnwRoomVote(incoming(), voteId)
+          && incoming().createdAt == request.time
+          && onwRoomExists(roomId)
+          && getOnwRoom(roomId).data.phase == 'VOTING'
+          && getOnwRoom(roomId).data.roundNumber == incoming().roundNumber
+          && exists(/databases/$(database)/documents/onw_rooms/$(roomId)/players/$(string(incoming().voterSlotId)));
+
         allow update, delete: if false;
       }
     }

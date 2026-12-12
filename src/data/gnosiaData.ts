@@ -61,6 +61,57 @@ export function getGnosiaDeck(playerCount: number, gnosiaCount: number): DeckCom
   };
 }
 
+export interface GnosiaDigitalDeck {
+  playerCount: number;
+  gnosiaCount: number;
+  engineerCount: number;
+  doctorCount: number;
+  guardianAngelCount: number;
+  acFollowerCount: number;
+  crewCount: number;
+}
+
+/**
+ * Digital Gnosia Mode (QR-Code, no physical card limit):
+ * Supports 1..12 players, 1..3 Gnosia, Engineer, Digital-only Doctor, AND simultaneous Guardian Angel + AC Follower!
+ */
+export function getGnosiaDigitalDeck(
+  playerCount: number,
+  gnosiaCount: number,
+  hasGuardianAngel: boolean,
+  hasAcFollower: boolean,
+  hasDoctor = true
+): GnosiaDigitalDeck {
+  const clampedPlayers = Math.max(1, Math.min(12, playerCount));
+  const maxGnosia = clampedPlayers <= 1 ? 1 : clampedPlayers <= 5 ? 2 : 3;
+  const clampedGnosia = Math.max(1, Math.min(maxGnosia, gnosiaCount));
+
+  let remaining = clampedPlayers - clampedGnosia;
+  const engineerCount = remaining > 0 ? 1 : 0;
+  remaining -= engineerCount;
+
+  const doctorCount = hasDoctor && remaining > 0 ? 1 : 0;
+  remaining -= doctorCount;
+
+  const guardianAngelCount = hasGuardianAngel && remaining > 0 ? 1 : 0;
+  remaining -= guardianAngelCount;
+
+  const acFollowerCount = hasAcFollower && remaining > 0 ? 1 : 0;
+  remaining -= acFollowerCount;
+
+  const crewCount = Math.max(0, remaining);
+
+  return {
+    playerCount: clampedPlayers,
+    gnosiaCount: clampedGnosia,
+    engineerCount,
+    doctorCount,
+    guardianAngelCount,
+    acFollowerCount,
+    crewCount,
+  };
+}
+
 export function rollSecretPhantomRole(): PhantomSecretRole {
   return Math.random() < 0.5 ? 'GUARDIAN_ANGEL' : 'AC_FOLLOWER';
 }
@@ -68,6 +119,8 @@ export function rollSecretPhantomRole(): PhantomSecretRole {
 export interface GnosiaRoleGuideEntry {
   id: string;
   cardId: RoleId;
+  gnosiaIcon: 'gnosia' | 'engineer' | 'doctor' | 'guardian_angel' | 'ac_follower' | 'crew';
+  digitalOnly?: boolean;
   physicalCardName: Record<Language, string>;
   gnosiaRoleName: Record<Language, string>;
   team: Record<Language, string>;
@@ -79,6 +132,7 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
   {
     id: 'gnosia',
     cardId: 'werewolf',
+    gnosiaIcon: 'gnosia',
     physicalCardName: { de: 'Karte: Werwolf', en: 'Card: Werewolf' },
     gnosiaRoleName: { de: 'Gnosia (Werwolf)', en: 'Gnosia (Werewolf)' },
     team: { de: 'Gnosia-Team', en: 'Gnosia Team' },
@@ -91,88 +145,106 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
   {
     id: 'engineer',
     cardId: 'fortune_teller',
+    gnosiaIcon: 'engineer',
     physicalCardName: { de: 'Karte: Zauberer', en: 'Card: Sorcerer' },
-    gnosiaRoleName: { de: 'Engineer', en: 'Engineer' },
+    gnosiaRoleName: { de: 'Ingenieur', en: 'Engineer' },
     team: { de: 'Crew-Team', en: 'Crew Team' },
     teamAccent: 'gold',
     description: {
-      de: 'Darf jede Nacht heimlich die Karte von 1 lebenden Spieler prüfen, um herauszufinden, ob diese Person Werwolf oder Mensch ist.',
-      en: 'Each night, secretly checks 1 living player’s card to learn whether they are a Werewolf or Human.',
+      de: 'Darf jede Nacht heimlich die Rolle von 1 lebenden Spieler prüfen, um herauszufinden, ob diese Person Gnosia oder Mensch ist.',
+      en: 'Each night, secretly checks 1 living player to learn whether they are Gnosia or Human.',
+    },
+  },
+  {
+    id: 'doctor',
+    cardId: 'fortune_teller',
+    gnosiaIcon: 'doctor',
+    digitalOnly: true,
+    physicalCardName: { de: 'Nur Digitalmodus (QR)', en: 'Digital Mode Only (QR)' },
+    gnosiaRoleName: { de: 'Doktor', en: 'Doctor' },
+    team: { de: 'Crew-Team · Nur Digitalmodus', en: 'Crew Team · Digital Mode Only' },
+    teamAccent: 'cyan',
+    description: {
+      de: 'Exklusive Rolle für den Digitalmodus: Prüft und meldet, ob Personen, die per Abstimmung in den Kälteschlaf geschickt wurden, Mensch oder Gnosia waren.',
+      en: 'Digital Mode exclusive: Confirms and reports whether players put into Cold Sleep were Human or Gnosia.',
     },
   },
   {
     id: 'phantom_guardian_angel',
     cardId: 'phantom_thief',
+    gnosiaIcon: 'guardian_angel',
     physicalCardName: {
-      de: 'Karte: Phantom Thief (Zufallsrolle 1 von 2)',
+      de: 'Karte: Phantomdieb (Zufallsrolle 1 von 2)',
       en: 'Card: Phantom Thief (Random Role 1 of 2)',
     },
     gnosiaRoleName: {
-      de: 'Phantom Thief — Guardian Angel',
-      en: 'Phantom Thief — Guardian Angel',
+      de: 'Schutzengel (Phantomdieb)',
+      en: 'Guardian Angel (Phantom Thief)',
     },
     team: {
-      de: 'Crew-Team · Geheim per Zufall gewählt',
-      en: 'Crew Team · Secretly chosen at random',
+      de: 'Crew-Team · Im Digitalmodus eigenständig',
+      en: 'Crew Team · Standalone in Digital Mode',
     },
     teamAccent: 'cyan',
     description: {
-      de: 'Die Karte heißt weiterhin „Phantom Thief“, damit niemand weiß, welche Rolle aktiv ist. Als Guardian Angel wählst du jede Nacht heimlich 1 aktiven Spieler (nicht dich selbst), der vor dem Werwolf-Angriff dieser Nacht geschützt wird.',
-      en: 'The card stays named “Phantom Thief” so nobody knows which role is active. As Guardian Angel, secretly protect 1 active player each night (not yourself) from the Werewolf attack.',
+      de: 'Als Schutzengel wählst du jede Nacht heimlich 1 aktiven Spieler (nicht dich selbst), der vor dem Gnosia-Angriff dieser Nacht geschützt wird.',
+      en: 'As Guardian Angel, secretly protect 1 active player each night (not yourself) from the Gnosia attack.',
     },
   },
   {
     id: 'phantom_ac_follower',
     cardId: 'phantom_thief',
+    gnosiaIcon: 'ac_follower',
     physicalCardName: {
-      de: 'Karte: Phantom Thief (Zufallsrolle 2 von 2)',
+      de: 'Karte: Phantomdieb (Zufallsrolle 2 von 2)',
       en: 'Card: Phantom Thief (Random Role 2 of 2)',
     },
     gnosiaRoleName: {
-      de: 'Phantom Thief — AC Follower',
-      en: 'Phantom Thief — AC Follower',
+      de: 'AC-Anhänger (Phantomdieb)',
+      en: 'AC Follower (Phantom Thief)',
     },
     team: {
-      de: 'Gnosia-Team · Geheim per Zufall gewählt',
-      en: 'Gnosia Team · Secretly chosen at random',
+      de: 'Gnosia-Team · Im Digitalmodus eigenständig',
+      en: 'Gnosia Team · Standalone in Digital Mode',
     },
     teamAccent: 'crimson',
     description: {
-      de: 'Die Karte heißt weiterhin „Phantom Thief“. Als AC Follower bist du selbst ein Mensch (und wirst vom Engineer als Mensch erkannt), spielst aber heimlich für die Werwölfe — du kennst sie nicht, stiftest tagsüber Verwirrung, lügst oder gibst dich als falscher Engineer aus und gewinnst nur mit ihnen.',
-      en: 'The card stays named “Phantom Thief”. As AC Follower, you are Human (scanned as Human by the Engineer), but secretly help the Werewolves win — you don’t know who they are, so lie, bluff as Engineer, and sow chaos during debates.',
+      de: 'Als AC-Anhänger bist du selbst ein Mensch (und wirst von Ingenieur & Doktor als Mensch erkannt), spielst aber heimlich für die Gnosia — du kennst sie nicht, stiftest tagsüber Verwirrung und gewinnst mit ihnen.',
+      en: 'As AC Follower, you are Human (scanned as Human by Engineer & Doctor), but secretly help the Gnosia win — you don’t know who they are, so lie, bluff, and sow chaos during debates.',
     },
   },
   {
     id: 'crew',
     cardId: 'villager',
+    gnosiaIcon: 'crew',
     physicalCardName: { de: 'Karte: Dorfbewohner', en: 'Card: Villager' },
-    gnosiaRoleName: { de: 'Crew', en: 'Crew' },
+    gnosiaRoleName: { de: 'Crew', en: 'Crew Member' },
     team: { de: 'Crew-Team', en: 'Crew Team' },
     teamAccent: 'gold',
     description: {
-      de: 'Keine Nachtaktion. Entlarvt tagsüber die Werwölfe in der Diskussion und schickt sie per Abstimmung in den Cold Sleep.',
-      en: 'No night ability. Expose the Werewolves during daytime debates and vote them into Cold Sleep.',
+      de: 'Keine Nachtaktion. Entlarvt tagsüber die Gnosia in der Diskussion und schickt sie per Abstimmung in den Kälteschlaf.',
+      en: 'No night ability. Expose the Gnosia during daytime debates and vote them into Cold Sleep.',
     },
   },
 ];
 
 export const GNOSIA_COPY = {
   de: {
-    modeTitle: 'Gnosia Modus',
-    modeSubtitle: 'Mehrtägige Zyklen mit geheimer Phantom-Thief-Rolle (Guardian Angel / AC Follower)',
+    modeTitle: 'Gnosia-Modus',
+    modeSubtitle: 'Mehrtägige Zyklen mit geheimer Phantomdieb-Rolle (Schutzengel / AC-Anhänger)',
     setupPlayers: 'Spieleranzahl',
     setupGnosiaCount: 'Anzahl Gnosia',
     setupDiscussionTime: 'Diskussionszeit',
     setupVoteMode: 'Abstimmung',
     voteModePointing: 'Zeigefinger',
     voteModePointingSub: '5s Countdown & Zeigen',
-    voteModeAnonymous: 'Pass the Screen',
+    voteModeAnonymous: 'Gerät weitergeben',
     voteModeAnonymousSub: 'Anonyme Abstimmung',
     voteModeQr: 'QR-Code (Handys)',
     voteModeQrSub: 'Live auf eigenem Handy',
     setupDeckTitle: 'Kartenset (ohne Mitte)',
     secretRuleNote:
-      'Die Karte „Phantom Thief“ wird zu Spielbeginn geheim per Zufall als Guardian Angel ODER AC Follower bestimmt — der Name bleibt geheim.',
+      'Die Karte „Phantomdieb“ wird zu Spielbeginn geheim per Zufall als Schutzengel ODER AC-Anhänger bestimmt — die Rolle bleibt geheim.',
     continueToDeal: 'Weiter zum Austeilen',
     dealTitle: 'Karten austeilen & Spieler',
     dealSubtitle:
@@ -181,22 +253,22 @@ export const GNOSIA_COPY = {
     nightZeroTitle: 'Nacht 0 — Erwachen',
     nightTitle: (cycle: number) => `Nacht ${cycle}`,
     dayTitle: (cycle: number) => `Tag ${cycle} — Diskussion`,
-    voteTitle: (cycle: number) => `Tag ${cycle} — Cold Sleep`,
+    voteTitle: (cycle: number) => `Tag ${cycle} — Kälteschlaf`,
     morningTitle: (cycle: number) => `Morgenbericht · Tag ${cycle}`,
     aliveLabel: 'Aktiv',
-    coldSleepLabel: 'Cold Sleep',
+    coldSleepLabel: 'Kälteschlaf',
     eliminatedLabel: 'Eliminiert',
-    btnColdSleepVote: 'Abstimmen (Cold Sleep)',
-    selectColdSleepPrompt: 'Wer erhielt die meisten Stimmen und geht in den Cold Sleep?',
-    noColdSleepOption: 'Gleichstand / Niemand in Cold Sleep',
-    confirmColdSleep: 'In Cold Sleep schicken',
+    btnColdSleepVote: 'Abstimmen (Kälteschlaf)',
+    selectColdSleepPrompt: 'Wer erhielt die meisten Stimmen und geht in den Kälteschlaf?',
+    noColdSleepOption: 'Gleichstand / Niemand in den Kälteschlaf',
+    confirmColdSleep: 'In den Kälteschlaf schicken',
     continueToNight: (cycle: number) => `Weiter zu Nacht ${cycle}`,
     endGameNow: 'Spiel beenden & auflösen',
-    guardianAngelName: 'Guardian Angel',
+    guardianAngelName: 'Schutzengel',
     guardianAngelTeam: 'Crew-Team',
     guardianAngelDesc:
       'Schütze jede Nacht 1 aktiven Spieler vor einem Gnosia-Angriff (du darfst nicht dich selbst schützen).',
-    acFollowerName: 'AC Follower',
+    acFollowerName: 'AC-Anhänger',
     acFollowerTeam: 'Gnosia-Team',
     acFollowerDesc:
       'Du spielst für die Gnosia und gewinnst mit ihnen — aber du kennst sie nicht. Tippe zur Tarnung beliebig oder warte ab.',
@@ -204,6 +276,7 @@ export const GNOSIA_COPY = {
     guardianProtectPrompt: 'Wähle 1 aktiven Spieler, den du heute Nacht schützt:',
     acDummyPrompt: 'Tarn-Auswahl (hat keine Wirkung — täuscht Geräusche vor):',
     engineerNightPrompt: 'Schau dir heimlich die Karte von 1 aktivem Spieler an.',
+    doctorNightPrompt: 'Prüfe geheim auf deinem Handy, ob die in den Kälteschlaf geschickte Person Mensch oder Gnosia war.',
     gnosiaZeroPrompt: 'Öffnet eure Augen und erkennt eure Gnosia-Partner. In Nacht 0 gibt es noch keinen Angriff.',
     phantomZeroPrompt: 'Merke dir deine geheime Rolle für diese gesamte Runde!',
     morningEliminated: (name: string) => `${name} wurde letzte Nacht von den Gnosia eliminiert!`,
@@ -212,10 +285,10 @@ export const GNOSIA_COPY = {
     startDayBtn: (cycle: number) => `Tag ${cycle} starten`,
     whoWonTitle: 'Wer hat diese Gnosia-Runde gewonnen?',
     crewWinsBtn: 'Crew gewinnt',
-    crewWinsDesc: 'Alle Gnosia wurden erfolgreich in den Cold Sleep geschickt.',
+    crewWinsDesc: 'Alle Gnosia wurden erfolgreich in den Kälteschlaf geschickt.',
     gnosiaWinsBtn: 'Gnosia gewinnen',
-    gnosiaWinsDesc: 'Es gibt mindestens so viele Gnosia wie Crewmitglieder (inkl. AC Follower-Hilfe).',
-    secretRevealLabel: 'Geheime Phantom-Thief-Rolle dieser Runde:',
+    gnosiaWinsDesc: 'Es gibt mindestens so viele Gnosia wie Crewmitglieder (inkl. AC-Anhänger-Hilfe).',
+    secretRevealLabel: 'Geheime Phantomdieb-Rolle dieser Runde:',
     logTitle: 'Rundenverlauf',
     replayGnosia: 'Neue Gnosia-Runde',
     backToSetup: 'Einstellungen ändern',
@@ -225,7 +298,7 @@ export const GNOSIA_COPY = {
     closeEyesSub: 'Übergang · 5s Pause',
     anonHandoffTitle: 'Gerät weitergeben an',
     anonHandoffBtn: (name: string) => `${name} — Stimme abgeben`,
-    anonBallotPrompt: (name: string) => `${name}, wähle geheim jemanden für den Cold Sleep:`,
+    anonBallotPrompt: (name: string) => `${name}, wähle geheim jemanden für den Kälteschlaf:`,
     anonConfirmVote: 'Stimme geheim bestätigen',
     anonProgress: (current: number, total: number) => `Stimme ${current} von ${total}`,
     anonRunoffBadge: 'Stichwahl',
@@ -234,7 +307,7 @@ export const GNOSIA_COPY = {
     anonClearWinner: (name: string) => `${name} hat die meisten Stimmen erhalten!`,
     anonTieHeading: 'Gleichstand bei der Abstimmung!',
     anonStartRunoff: 'Stichwahl starten',
-    anonSendToColdSleep: (name: string) => `${name} in Cold Sleep schicken`,
+    anonSendToColdSleep: (name: string) => `${name} in den Kälteschlaf schicken`,
     anonSwitchManual: 'Direkt auswählen',
   },
   en: {
@@ -284,6 +357,7 @@ export const GNOSIA_COPY = {
     guardianProtectPrompt: 'Select 1 active player to protect tonight:',
     acDummyPrompt: 'Cover selection (no effect — hides audio/timing cues):',
     engineerNightPrompt: 'Secretly inspect 1 active player’s physical card.',
+    doctorNightPrompt: 'Secretly check on your phone whether the person put into Cold Sleep was Human or Gnosia.',
     gnosiaZeroPrompt: 'Open your eyes and recognize your fellow Gnosia. No attack happens on Night 0.',
     phantomZeroPrompt: 'Memorize your secret role for this entire round!',
     morningEliminated: (name: string) => `${name} was eliminated by the Gnosia overnight!`,

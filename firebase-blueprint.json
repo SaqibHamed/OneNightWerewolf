@@ -2,7 +2,7 @@
   "entities": {
     "GnosiaRoom": {
       "title": "Gnosia Room",
-      "description": "Ephemeral live tabletop room for Gnosia smartphone sync (no PII).",
+      "description": "Ephemeral live tabletop room for Gnosia smartphone sync (Physical or Digital mode, no PII).",
       "type": "object",
       "properties": {
         "roomId": {
@@ -11,13 +11,17 @@
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "playMode": {
+          "type": "string",
+          "enum": ["PHYSICAL", "DIGITAL"]
+        },
         "phase": {
           "type": "string",
           "enum": ["LOBBY", "NIGHT", "MORNING", "DAY", "VOTING", "VOTE_TALLY", "POST_VOTE", "OUTCOME", "SUMMARY"]
         },
         "nightStep": {
           "type": "string",
-          "enum": ["NONE", "NIGHT_FALL", "ENGINEER", "PHANTOM_THIEF", "GNOSIA"]
+          "enum": ["NONE", "NIGHT_FALL", "ENGINEER", "DOCTOR", "PHANTOM_THIEF", "GNOSIA"]
         },
         "cycle": {
           "type": "integer"
@@ -32,6 +36,15 @@
           "type": "string",
           "enum": ["GUARDIAN_ANGEL", "AC_FOLLOWER"]
         },
+        "hasGuardianAngel": {
+          "type": "boolean"
+        },
+        "hasAcFollower": {
+          "type": "boolean"
+        },
+        "hasDoctor": {
+          "type": "boolean"
+        },
         "voteRoundKey": {
           "type": "string",
           "maxLength": 32,
@@ -39,7 +52,7 @@
         },
         "voteCandidateIds": {
           "type": "array",
-          "description": "Bounded list (max 8) of slot IDs eligible for the active vote or runoff."
+          "description": "Bounded list (max 12) of slot IDs eligible for the active vote or runoff."
         },
         "lastMorningEliminated": {
           "type": "string",
@@ -64,12 +77,16 @@
       },
       "required": [
         "roomId",
+        "playMode",
         "phase",
         "nightStep",
         "cycle",
         "playerCount",
         "gnosiaCount",
         "secretPhantomRole",
+        "hasGuardianAngel",
+        "hasAcFollower",
+        "hasDoctor",
         "voteRoundKey",
         "voteCandidateIds",
         "lastMorningEliminated",
@@ -81,7 +98,7 @@
     },
     "GnosiaRoomPlayer": {
       "title": "Gnosia Room Player",
-      "description": "Player seat in an ephemeral Gnosia room joined via QR code.",
+      "description": "Player seat in an ephemeral Gnosia room joined via QR code (slotId 1..12).",
       "type": "object",
       "properties": {
         "slotId": {
@@ -100,7 +117,7 @@
         },
         "cardRole": {
           "type": "string",
-          "enum": ["NONE", "werewolf", "fortune_teller", "phantom_thief", "villager"]
+          "enum": ["NONE", "werewolf", "fortune_teller", "doctor", "phantom_thief", "guardian_angel", "ac_follower", "villager"]
         },
         "status": {
           "type": "string",
@@ -168,6 +185,150 @@
         "deviceId",
         "createdAt"
       ]
+    },
+    "OnwRoom": {
+      "title": "One Night Werewolf Room",
+      "description": "Ephemeral live room for One Night Werewolf Digital Mode (auto-dealing, mobile night actions, mobile voting).",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["LOBBY", "DEALT", "NIGHT", "DAWN", "DAY", "VOTING", "SUMMARY"]
+        },
+        "nightStep": {
+          "type": "string",
+          "enum": ["NONE", "NIGHT_FALL", "FORTUNE_TELLER", "WEREWOLF", "PHANTOM_THIEF", "INTERMISSION"]
+        },
+        "playerCount": {
+          "type": "integer"
+        },
+        "roundNumber": {
+          "type": "integer"
+        },
+        "centerRoles": {
+          "type": "array",
+          "description": "Two face-down center cards (empty before dealing, length 2 once dealt)."
+        },
+        "thiefActorSlotId": {
+          "type": "integer"
+        },
+        "thiefSwapSlotId": {
+          "type": "integer"
+        },
+        "seerDone": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["NONE", "WEREWOLVES_DEFEATED", "WEREWOLVES_WIN", "PEACEFUL_VILLAGE"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomId",
+        "phase",
+        "nightStep",
+        "playerCount",
+        "roundNumber",
+        "centerRoles",
+        "thiefActorSlotId",
+        "thiefSwapSlotId",
+        "seerDone",
+        "outcome",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OnwRoomPlayer": {
+      "title": "One Night Werewolf Room Player",
+      "description": "Player seat in an ephemeral One Night Werewolf Digital room (slotId 1..7).",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "initialRole": {
+          "type": "string",
+          "enum": ["NONE", "werewolf", "fortune_teller", "phantom_thief", "villager"]
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slotId",
+        "name",
+        "deviceId",
+        "initialRole",
+        "ready",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "OnwRoomVote": {
+      "title": "One Night Werewolf Room Vote",
+      "description": "Single vote cast from a player's smartphone in One Night Werewolf Digital Mode (targetSlotId 0 = Peaceful Village).",
+      "type": "object",
+      "properties": {
+        "roundNumber": {
+          "type": "integer"
+        },
+        "voterSlotId": {
+          "type": "integer"
+        },
+        "targetSlotId": {
+          "type": "integer"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roundNumber",
+        "voterSlotId",
+        "targetSlotId",
+        "deviceId",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -177,11 +338,23 @@
     },
     "/gnosia_rooms/{roomId}/players/{slotId}": {
       "schema": { "$ref": "#/entities/GnosiaRoomPlayer" },
-      "description": "Players joined into a Gnosia room (slotId 1..8)."
+      "description": "Players joined into a Gnosia room (slotId 1..12)."
     },
     "/gnosia_rooms/{roomId}/votes/{voteId}": {
       "schema": { "$ref": "#/entities/GnosiaRoomVote" },
-      "description": "Anonymous smartphone Cold Sleep votes scoped to a Gnosia room and voteRoundKey."
+      "description": "Smartphone Cold Sleep votes scoped to a Gnosia room and voteRoundKey."
+    },
+    "/onw_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/OnwRoom" },
+      "description": "Ephemeral One Night Werewolf Digital Mode room keyed by unguessable QR roomId."
+    },
+    "/onw_rooms/{roomId}/players/{slotId}": {
+      "schema": { "$ref": "#/entities/OnwRoomPlayer" },
+      "description": "Players joined into a One Night Werewolf room (slotId 1..7)."
+    },
+    "/onw_rooms/{roomId}/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/OnwRoomVote" },
+      "description": "Smartphone votes scoped to a One Night Werewolf room and roundNumber."
     }
   }
 }

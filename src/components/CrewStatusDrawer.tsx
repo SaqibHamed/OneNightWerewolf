@@ -54,7 +54,7 @@ export function CrewStatusDrawer({
               </h2>
               <p className="text-sm font-medium text-[#47607E]">
                 {lang === 'de'
-                  ? `${alive.length} aktiv · ${coldSleep.length} Cold Sleep · ${eliminated.length} getötet`
+                  ? `${alive.length} aktiv · ${coldSleep.length} Kälteschlaf · ${eliminated.length} getötet`
                   : `${alive.length} active · ${coldSleep.length} Cold Sleep · ${eliminated.length} eliminated`}
               </p>
             </div>
@@ -104,14 +104,14 @@ export function CrewStatusDrawer({
               <Snowflake className="h-5 w-5" aria-hidden="true" />
               <span>
                 {lang === 'de'
-                  ? `Im Cold Sleep (${coldSleep.length})`
+                  ? `Im Kälteschlaf (${coldSleep.length})`
                   : `In Cold Sleep (${coldSleep.length})`}
               </span>
             </h3>
             {coldSleep.length === 0 ? (
               <p className="mt-3 text-base text-[#566C87]">
                 {lang === 'de'
-                  ? 'Bisher befindet sich niemand im Cold Sleep.'
+                  ? 'Bisher befindet sich niemand im Kälteschlaf.'
                   : 'Nobody is in Cold Sleep yet.'}
               </p>
             ) : (

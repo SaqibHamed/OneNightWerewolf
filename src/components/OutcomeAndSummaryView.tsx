@@ -1,5 +1,6 @@
 import { RotateCcw, ShieldCheck, Skull, Sparkles, Users } from 'lucide-react';
-import { OUTCOME_CONTENT, UI_COPY } from '../data/gameData';
+import { OUTCOME_CONTENT, ROLES, UI_COPY } from '../data/gameData';
+import { OnwDigitalEvaluation, OnwRoomPlayerDoc } from '../services/onwRoomService';
 import { Language, OutcomeType, SessionStats } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
@@ -9,6 +10,8 @@ interface OutcomeAndSummaryViewProps {
   selectedOutcome: OutcomeType | null;
   stats: SessionStats;
   playerCount: number;
+  digitalEvaluation?: OnwDigitalEvaluation | null;
+  digitalPlayers?: OnwRoomPlayerDoc[];
   onSelectOutcome: (outcome: OutcomeType) => void;
   onReplaySamePlayers: () => void;
   onChangePlayers: () => void;
@@ -26,6 +29,8 @@ export function OutcomeAndSummaryView({
   selectedOutcome,
   stats,
   playerCount,
+  digitalEvaluation = null,
+  digitalPlayers = [],
   onSelectOutcome,
   onReplaySamePlayers,
   onChangePlayers,
@@ -103,8 +108,8 @@ export function OutcomeAndSummaryView({
     );
   }
 
-  // SUMMARY SCREEN with prominent Replay Button
-  const outcome = selectedOutcome ?? 'WEREWOLVES_DEFEATED';
+  // SUMMARY SCREEN with Digital Mode Vote Breakdown & Role Reveal
+  const outcome = digitalEvaluation?.outcome ?? selectedOutcome ?? 'WEREWOLVES_DEFEATED';
   const info = OUTCOME_CONTENT[outcome];
   const frameTone =
     info.accent === 'gold'
@@ -120,24 +125,137 @@ export function OutcomeAndSummaryView({
       : 'text-emerald-400';
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
-      <div className={`pixel-box ${frameTone} p-9 text-center sm:p-14 lg:p-18`}>
+    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1320px] flex-col justify-center px-5 pt-20 pb-10 sm:px-8 lg:px-12">
+      <div className={`pixel-box ${frameTone} p-8 text-center sm:p-12 lg:p-14`}>
         <div
-          className={`pixel-box ${frameTone} mx-auto flex h-28 w-28 items-center justify-center sm:h-32 sm:w-32`}
+          className={`pixel-box ${frameTone} mx-auto flex h-24 w-24 items-center justify-center sm:h-28 sm:w-28`}
         >
-          {renderOutcomeIcon(outcome, `h-14 w-14 sm:h-16 sm:w-16 ${iconColor}`)}
+          {renderOutcomeIcon(outcome, `h-12 w-12 sm:h-14 sm:w-14 ${iconColor}`)}
         </div>
 
-        <h1 className="mt-7 font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl lg:text-6xl">
+        <h1 className="mt-6 font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl lg:text-6xl">
           {info.summaryHeadline[lang]}
         </h1>
 
-        <p className="mx-auto mt-5 max-w-2xl text-xl leading-relaxed text-[#E2DDD2] sm:text-2xl">
+        <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-[#E2DDD2] sm:text-xl">
           {info.summaryBody[lang]}
         </p>
 
+        {/* DIGITAL MODE: FULL VOTE BREAKDOWN + REVEALED ROLES + CENTER CARDS */}
+        {digitalEvaluation && (
+          <div className="mt-8 grid gap-6 text-left md:grid-cols-2">
+            {/* Left: Who Voted for Whom */}
+            <div className="border-2 border-[#E5D6B3]/25 bg-[#0E1422] p-5 sm:p-6">
+              <h2 className="font-display text-xl font-bold text-[#D6B26E] sm:text-2xl">
+                {lang === 'de'
+                  ? 'Abstimmung — Wer wählte wen?'
+                  : 'Voting — Who Voted for Whom?'}
+              </h2>
+
+              {digitalEvaluation.voteDetails.length === 0 ? (
+                <p className="mt-3 text-base text-[#9AA6BC]">
+                  {lang === 'de' ? 'Keine Stimmen abgegeben.' : 'No votes cast.'}
+                </p>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  {digitalEvaluation.voteDetails.map((vd) => (
+                    <div
+                      key={vd.voterSlotId}
+                      className="flex items-center justify-between gap-2 border border-[#E5D6B3]/15 bg-[#121928] px-3.5 py-2.5 text-base"
+                    >
+                      <span className="font-bold text-[#F3EFE6]">{vd.voterName}</span>
+                      <span className="text-[#9AA6BC]">→</span>
+                      <span className="font-bold text-[#D6B26E]">{vd.targetName}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {digitalEvaluation.tallies.length > 0 && (
+                <div className="mt-4 border-t border-[#E5D6B3]/15 pt-3.5 text-sm text-[#B6C0D2]">
+                  {digitalEvaluation.eliminatedSlotIds.length === 0 ? (
+                    <span className="font-bold text-emerald-300">
+                      {lang === 'de'
+                        ? 'Ergebnis: Niemand wurde verbannt (Friedliches Dorf / Gleichstand mit je 1 Stimme).'
+                        : 'Result: No one was eliminated (Peaceful Village / 1-vote tie).'}
+                    </span>
+                  ) : (
+                    <span className="font-bold text-[#F2726B]">
+                      {lang === 'de' ? 'Verbannt: ' : 'Eliminated: '}
+                      {digitalEvaluation.eliminatedSlotIds
+                        .map(
+                          (id) =>
+                            digitalPlayers.find((p) => p.slotId === id)?.name ?? `#${id}`
+                        )
+                        .join(', ')}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Revealed Final Roles (incl. Phantom Thief swap) & Center Cards */}
+            <div className="border-2 border-[#E5D6B3]/25 bg-[#0E1422] p-5 sm:p-6">
+              <h2 className="font-display text-xl font-bold text-[#D6B26E] sm:text-2xl">
+                {lang === 'de'
+                  ? 'Aufgedeckte Rollen (nach Tausch)'
+                  : 'Revealed Roles (After Swap)'}
+              </h2>
+
+              <div className="mt-4 space-y-2">
+                {digitalPlayers.map((p) => {
+                  const initRole = digitalEvaluation.initialRoles[p.slotId];
+                  const finalRole = digitalEvaluation.finalRoles[p.slotId];
+                  const swapped = initRole !== finalRole;
+                  const eliminated = digitalEvaluation.eliminatedSlotIds.includes(p.slotId);
+                  return (
+                    <div
+                      key={p.slotId}
+                      className={`flex items-center justify-between gap-2 border px-3.5 py-2.5 text-base ${
+                        eliminated
+                          ? 'border-[#C93B34] bg-[#C93B34]/15'
+                          : 'border-[#E5D6B3]/15 bg-[#121928]'
+                      }`}
+                    >
+                      <span className="font-bold text-[#F3EFE6]">
+                        {p.name}
+                        {eliminated ? ' ☠' : ''}
+                      </span>
+                      <span className="text-right">
+                        {swapped && (
+                          <span className="mr-2 text-xs text-[#9AA6BC] line-through">
+                            {ROLES[initRole].name[lang]}
+                          </span>
+                        )}
+                        <strong
+                          className={
+                            finalRole === 'werewolf' ? 'text-[#F2726B]' : 'text-[#D6B26E]'
+                          }
+                        >
+                          {ROLES[finalRole].name[lang]}
+                        </strong>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {digitalEvaluation.centerRoles.length > 0 && (
+                <div className="mt-4 border-t border-[#E5D6B3]/15 pt-3.5 text-base text-[#E2DDD2]">
+                  <span className="font-bold text-[#D6B26E]">
+                    {lang === 'de' ? '2 Mittelkarten: ' : '2 Center Cards: '}
+                  </span>
+                  {digitalEvaluation.centerRoles
+                    .map((r) => ROLES[r].name[lang])
+                    .join(' · ')}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Clean single-line session scoreboard */}
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-y-2 border-[#E5D6B3]/18 py-5 font-mono text-lg tabular-nums text-[#E2DDD2] sm:text-2xl">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-y-2 border-[#E5D6B3]/18 py-5 font-mono text-lg tabular-nums text-[#E2DDD2] sm:text-2xl">
           <span>
             {copy.villageWinsLabel}:{' '}
             <strong className="text-[#D6B26E]">{stats.villageWins}</strong>
@@ -154,7 +272,7 @@ export function OutcomeAndSummaryView({
           </span>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-5">
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-5">
           <button
             type="button"
             onClick={onReplaySamePlayers}

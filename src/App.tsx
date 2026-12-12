@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrewStatusDrawer } from './components/CrewStatusDrawer';
 import { DawnConfirmView } from './components/DawnConfirmView';
 import { DayPhaseView } from './components/DayPhaseView';
@@ -12,10 +13,28 @@ import { GnosiaModeView } from './components/GnosiaModeView';
 import { GnosiaPhoneClientView } from './components/GnosiaPhoneClientView';
 import { LayoutModal } from './components/LayoutModal';
 import { NightPhaseView } from './components/NightPhaseView';
+import { OnwPhoneClientView } from './components/OnwPhoneClientView';
 import { OutcomeAndSummaryView } from './components/OutcomeAndSummaryView';
 import { RoleGuideDrawer } from './components/RoleGuideDrawer';
 import { SetupFlow } from './components/SetupFlow';
 import { SplashScreen } from './components/SplashScreen';
+import { getDeckComposition } from './data/gameData';
+import { getPublicJoinBaseUrl, shuffleList } from './services/gnosiaRoomService';
+import {
+  computeOnwEvaluation,
+  createOnwRoom,
+  generateOnwRoomId,
+  OnwDigitalEvaluation,
+  OnwRoomDoc,
+  OnwRoomNightStep,
+  OnwRoomPlayerDoc,
+  OnwRoomVoteDoc,
+  subscribeOnwPlayers,
+  subscribeOnwRoom,
+  subscribeOnwVotes,
+  updateOnwPlayerByHost,
+  updateOnwRoom,
+} from './services/onwRoomService';
 import {
   GameMode,
   GameScreen,
@@ -23,6 +42,7 @@ import {
   GnosiaPlayer,
   Language,
   OutcomeType,
+  PlayMode,
   RoleId,
   SessionStats,
 } from './types/game';
@@ -70,7 +90,7 @@ function loadPrefs(): {
       lang: parsed.lang === 'en' ? 'en' : 'de',
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       playerCount:
-        typeof parsed.playerCount === 'number' && parsed.playerCount >= 3 && parsed.playerCount <= 7
+        typeof parsed.playerCount === 'number' && parsed.playerCount >= 2 && parsed.playerCount <= 7
           ? parsed.playerCount
           : 4,
       nightPhaseSeconds:
@@ -91,6 +111,7 @@ export default function App() {
   const [guidedMode, setGuidedMode] = useState(false);
   const [lang, setLang] = useState<Language>(initialPrefs.lang);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(initialPrefs.soundEnabled);
+  const [onwPlayMode, setOnwPlayMode] = useState<PlayMode>('PHYSICAL');
   const [playerCount, setPlayerCount] = useState<number>(initialPrefs.playerCount);
   const [nightPhaseSeconds, setNightPhaseSeconds] = useState<number>(initialPrefs.nightPhaseSeconds);
   const [selectedOutcome, setSelectedOutcome] = useState<OutcomeType | null>(null);
@@ -104,17 +125,42 @@ export default function App() {
 
   // Active Gnosia Crewstatus drawer & session abort state
   const [crewStatusOpen, setCrewStatusOpen] = useState(false);
+  const [gnosiaPlayMode, setGnosiaPlayMode] = useState<PlayMode>('PHYSICAL');
   const [gnosiaCrewActive, setGnosiaCrewActive] = useState(false);
   const [gnosiaCanAbort, setGnosiaCanAbort] = useState(false);
   const [gnosiaAbortNonce, setGnosiaAbortNonce] = useState(0);
   const [gnosiaCrewPlayers, setGnosiaCrewPlayers] = useState<GnosiaPlayer[]>([]);
   const [gnosiaCrewLog, setGnosiaCrewLog] = useState<GnosiaCycleLogEntry[]>([]);
 
-  // Check if opened via Smartphone QR Code link (?room=<roomId>)
+  // One Night Werewolf Digital Mode (QR) Host State
+  const [onwRoomId, setOnwRoomId] = useState<string | null>(null);
+  const [onwRoomReady, setOnwRoomReady] = useState(false);
+  const [onwRoom, setOnwRoom] = useState<OnwRoomDoc | null>(null);
+  const [onwPlayers, setOnwPlayers] = useState<OnwRoomPlayerDoc[]>([]);
+  const [onwVotes, setOnwVotes] = useState<OnwRoomVoteDoc[]>([]);
+  const [onwQrDataUrl, setOnwQrDataUrl] = useState('');
+  const [onwJoinUrl, setOnwJoinUrl] = useState('');
+  const [onwRoundNumber, setOnwRoundNumber] = useState(1);
+  const [onwDigitalBusy, setOnwDigitalBusy] = useState(false);
+  const [onwDigitalError, setOnwDigitalError] = useState<string | null>(null);
+  const [onwDigitalEvaluation, setOnwDigitalEvaluation] = useState<OnwDigitalEvaluation | null>(
+    null
+  );
+  const [onwActiveNightStep, setOnwActiveNightStep] = useState<OnwRoomNightStep>('NONE');
+
+  // Check if opened via Gnosia Smartphone QR Code link (?room=<roomId>)
   const [phoneRoomId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const params = new URLSearchParams(window.location.search);
     const r = params.get('room');
+    return r && /^[a-zA-Z0-9_-]{12,64}$/.test(r) ? r : null;
+  });
+
+  // Check if opened via One Night Werewolf Digital Mode QR link (?onw=<roomId>)
+  const [onwPhoneRoomId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get('onw');
     return r && /^[a-zA-Z0-9_-]{12,64}$/.test(r) ? r : null;
   });
 
@@ -135,6 +181,188 @@ export default function App() {
     },
     []
   );
+
+  // Subscribe to ONW Digital Mode room/players/votes once parent doc exists
+  useEffect(() => {
+    if (!onwRoomId || !onwRoomReady) return;
+    let active = true;
+    let retryTimer: number | null = null;
+    let unsubRoom = () => {};
+    let unsubPlayers = () => {};
+    let unsubVotes = () => {};
+
+    const attach = () => {
+      if (!active) return;
+      unsubRoom();
+      unsubPlayers();
+      unsubVotes();
+      unsubRoom = subscribeOnwRoom(onwRoomId, (docData) => {
+        if (docData) setOnwRoom(docData);
+      });
+      unsubPlayers = subscribeOnwPlayers(
+        onwRoomId,
+        (list) => setOnwPlayers(list),
+        () => {
+          if (active && retryTimer === null) {
+            retryTimer = window.setTimeout(() => {
+              retryTimer = null;
+              attach();
+            }, 900);
+          }
+        }
+      );
+      unsubVotes = subscribeOnwVotes(onwRoomId, (list) => setOnwVotes(list));
+    };
+
+    attach();
+    return () => {
+      active = false;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      unsubRoom();
+      unsubPlayers();
+      unsubVotes();
+    };
+  }, [onwRoomId, onwRoomReady]);
+
+  // Generate QR code whenever ONW room ID changes
+  useEffect(() => {
+    if (!onwRoomId) {
+      setOnwQrDataUrl('');
+      setOnwJoinUrl('');
+      return;
+    }
+    const url = `${getPublicJoinBaseUrl()}/?onw=${encodeURIComponent(onwRoomId)}`;
+    setOnwJoinUrl(url);
+    QRCode.toDataURL(url, { width: 320, margin: 1 })
+      .then((dataUrl) => setOnwQrDataUrl(dataUrl))
+      .catch(() => {});
+  }, [onwRoomId]);
+
+  const ensureOnwDigitalRoom = useCallback(
+    async (targetCount: number, forceFresh = false) => {
+      setOnwDigitalError(null);
+      if (!forceFresh && onwRoomId && onwRoomReady) {
+        try {
+          await updateOnwRoom(onwRoomId, {
+            playerCount: Math.max(2, Math.min(7, targetCount)),
+            phase: 'LOBBY',
+            nightStep: 'NONE',
+            centerRoles: [],
+            thiefActorSlotId: 0,
+            thiefSwapSlotId: 0,
+            seerDone: false,
+            outcome: 'NONE',
+          });
+          return;
+        } catch {
+          // Fall through to create a fresh room
+        }
+      }
+
+      const freshId = generateOnwRoomId();
+      setOnwRoomReady(false);
+      setOnwRoom(null);
+      setOnwPlayers([]);
+      setOnwVotes([]);
+      setOnwRoundNumber(1);
+      setOnwRoomId(freshId);
+      try {
+        await createOnwRoom(freshId, targetCount, 1);
+        setOnwRoomReady(true);
+      } catch {
+        setOnwDigitalError(
+          lang === 'de'
+            ? 'Digital-Raum konnte nicht erstellt werden. Bitte versuche es erneut.'
+            : 'Could not create digital room. Please try again.'
+        );
+      }
+    },
+    [onwRoomId, onwRoomReady, lang]
+  );
+
+  const handleDealOnwDigitalRoles = useCallback(async () => {
+    if (!onwRoomId || !onwRoomReady || onwPlayers.length < 2) return;
+    setOnwDigitalBusy(true);
+    setOnwDigitalError(null);
+    try {
+      const activeCount = Math.min(7, Math.max(2, onwPlayers.length));
+      const deck = getDeckComposition(activeCount);
+      const cards: RoleId[] = [
+        ...Array<RoleId>(deck.counts.werewolf).fill('werewolf'),
+        ...Array<RoleId>(deck.counts.fortune_teller).fill('fortune_teller'),
+        ...Array<RoleId>(deck.counts.phantom_thief).fill('phantom_thief'),
+        ...Array<RoleId>(deck.counts.villager).fill('villager'),
+      ];
+      const shuffled = shuffleList(cards);
+      const centerRoles = shuffled.slice(activeCount, activeCount + 2);
+
+      await Promise.all(
+        onwPlayers.slice(0, activeCount).map((p, idx) =>
+          updateOnwPlayerByHost(onwRoomId, p.slotId, {
+            initialRole: shuffled[idx],
+            ready: false,
+          })
+        )
+      );
+
+      await updateOnwRoom(onwRoomId, {
+        playerCount: activeCount,
+        phase: 'DEALT',
+        nightStep: 'NONE',
+        centerRoles,
+        thiefActorSlotId: 0,
+        thiefSwapSlotId: 0,
+        seerDone: false,
+        outcome: 'NONE',
+      });
+    } catch {
+      setOnwDigitalError(
+        lang === 'de'
+          ? 'Rollen konnten nicht ausgelost werden. Bitte erneut versuchen.'
+          : 'Could not deal roles. Please try again.'
+      );
+    } finally {
+      setOnwDigitalBusy(false);
+    }
+  }, [onwRoomId, onwRoomReady, onwPlayers, lang]);
+
+  const handleOnwNightStepChange = useCallback(
+    (step: OnwRoomNightStep) => {
+      setOnwActiveNightStep(step);
+      if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+        updateOnwRoom(onwRoomId, { phase: 'NIGHT', nightStep: step }).catch(() => {});
+      }
+    },
+    [onwPlayMode, onwRoomId, onwRoomReady]
+  );
+
+  const onwNightStatusNote = useMemo(() => {
+    if (onwPlayMode !== 'DIGITAL' || !onwRoom) return null;
+    if (onwActiveNightStep === 'FORTUNE_TELLER') {
+      return onwRoom.seerDone
+        ? lang === 'de'
+          ? 'Zauberer hat seine Karte(n) am Handy angesehen ✓'
+          : 'Sorcerer inspected card(s) on phone ✓'
+        : lang === 'de'
+        ? 'Zauberer wählt geheim auf dem Handy…'
+        : 'Sorcerer is choosing secretly on phone…';
+    }
+    if (onwActiveNightStep === 'WEREWOLF') {
+      return lang === 'de'
+        ? 'Werwölfe sehen ihr Rudel auf dem Handy & halten Blickkontakt.'
+        : 'Werewolves see their pack on phone & make eye contact.';
+    }
+    if (onwActiveNightStep === 'PHANTOM_THIEF') {
+      return onwRoom.thiefActorSlotId > 0
+        ? lang === 'de'
+          ? 'Phantomdieb hat seinen Zug am Handy gespeichert ✓'
+          : 'Phantom Thief saved their move on phone ✓'
+        : lang === 'de'
+        ? 'Phantomdieb führt seinen Zug geheim auf dem Handy aus…'
+        : 'Phantom Thief is acting secretly on phone…';
+    }
+    return null;
+  }, [onwPlayMode, onwRoom, onwActiveNightStep, lang]);
 
   useEffect(() => {
     const syncFullscreen = () => {
@@ -190,6 +418,7 @@ export default function App() {
     setGnosiaCanAbort(false);
     setScreen('SPLASH');
     setSelectedOutcome(null);
+    setOnwDigitalEvaluation(null);
   };
 
   const handleSwitchMode = (nextMode: GameMode) => {
@@ -201,6 +430,7 @@ export default function App() {
     setGameMode(nextMode);
     setGuidedMode(false);
     setSelectedOutcome(null);
+    setOnwDigitalEvaluation(null);
     setScreen('SPLASH');
   };
 
@@ -209,6 +439,7 @@ export default function App() {
     setGameMode('ONE_NIGHT');
     setGuidedMode(false);
     setSelectedOutcome(null);
+    setOnwDigitalEvaluation(null);
     setScreen('SETUP');
   };
 
@@ -217,6 +448,7 @@ export default function App() {
     setGameMode('ONE_NIGHT');
     setGuidedMode(true);
     setSelectedOutcome(null);
+    setOnwDigitalEvaluation(null);
     setScreen('SETUP');
   };
 
@@ -228,12 +460,24 @@ export default function App() {
     setScreen('SETUP');
   };
 
+  const handleContinueToDeal = () => {
+    setOnwDigitalEvaluation(null);
+    setScreen('DEAL_AND_LAYOUT');
+    if (onwPlayMode === 'DIGITAL') {
+      ensureOnwDigitalRoom(playerCount, !onwRoomId || !onwRoomReady);
+    }
+  };
+
   const handleStartNight = () => {
     setRoundNonce((prev) => prev + 1);
+    setOnwActiveNightStep('NIGHT_FALL');
+    if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+      updateOnwRoom(onwRoomId, { phase: 'NIGHT', nightStep: 'NIGHT_FALL' }).catch(() => {});
+    }
     setScreen('NIGHT');
   };
 
-  const handleSelectOutcome = (outcome: OutcomeType) => {
+  const handleSelectOutcome = useCallback((outcome: OutcomeType) => {
     setSelectedOutcome(outcome);
     setStats((prev) => ({
       roundsPlayed: prev.roundsPlayed + 1,
@@ -242,18 +486,72 @@ export default function App() {
       peacefulVillage: prev.peacefulVillage + (outcome === 'PEACEFUL_VILLAGE' ? 1 : 0),
     }));
     setScreen('SUMMARY');
-  };
+  }, []);
+
+  const handleStartDigitalVoting = useCallback(() => {
+    if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+      updateOnwRoom(onwRoomId, { phase: 'VOTING', nightStep: 'NONE' }).catch(() => {});
+    }
+  }, [onwPlayMode, onwRoomId, onwRoomReady]);
+
+  const handleFinalizeDigitalVote = useCallback(() => {
+    if (!onwRoom || !onwRoomId) {
+      setScreen('OUTCOME');
+      return;
+    }
+    const evalResult = computeOnwEvaluation(onwRoom, onwPlayers, onwVotes, lang);
+    setOnwDigitalEvaluation(evalResult);
+    audioEngine.playBellChime(
+      evalResult.outcome === 'WEREWOLVES_WIN' ? 'night' : 'dawn',
+      soundEnabled
+    );
+    updateOnwRoom(onwRoomId, {
+      phase: 'SUMMARY',
+      nightStep: 'NONE',
+      outcome: evalResult.outcome,
+    }).catch(() => {});
+    handleSelectOutcome(evalResult.outcome);
+  }, [onwRoom, onwRoomId, onwPlayers, onwVotes, lang, soundEnabled, handleSelectOutcome]);
 
   const handleReplaySamePlayers = () => {
     audioEngine.stopSpeech();
     setSelectedOutcome(null);
+    setOnwDigitalEvaluation(null);
     setRoundNonce((prev) => prev + 1);
+
+    if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+      const nextRound = Math.min(99, onwRoundNumber + 1);
+      setOnwRoundNumber(nextRound);
+      Promise.all(
+        onwPlayers.map((p) =>
+          updateOnwPlayerByHost(onwRoomId, p.slotId, {
+            initialRole: 'NONE',
+            ready: false,
+          })
+        )
+      )
+        .then(() =>
+          updateOnwRoom(onwRoomId, {
+            phase: 'LOBBY',
+            nightStep: 'NONE',
+            roundNumber: nextRound,
+            centerRoles: [],
+            thiefActorSlotId: 0,
+            thiefSwapSlotId: 0,
+            seerDone: false,
+            outcome: 'NONE',
+          })
+        )
+        .catch(() => {});
+    }
+
     setScreen('DEAL_AND_LAYOUT');
   };
 
   const handleChangePlayers = () => {
     audioEngine.stopSpeech();
     setSelectedOutcome(null);
+    setOnwDigitalEvaluation(null);
     setRoundNonce((prev) => prev + 1);
     setScreen('SETUP');
   };
@@ -268,6 +566,17 @@ export default function App() {
     return (
       <GnosiaPhoneClientView
         roomId={phoneRoomId}
+        lang={lang}
+        onToggleLang={() => setLang((prev) => (prev === 'de' ? 'en' : 'de'))}
+      />
+    );
+  }
+
+  // Dedicated Mobile Smartphone Client View when scanning an ONW Digital Mode QR Code
+  if (onwPhoneRoomId) {
+    return (
+      <OnwPhoneClientView
+        roomId={onwPhoneRoomId}
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'de' ? 'en' : 'de'))}
       />
@@ -337,6 +646,7 @@ export default function App() {
           abortRequestNonce={gnosiaAbortNonce}
           onBackToSplash={handleGoHome}
           onInspectRole={handleInspectRole}
+          onPlayModeChange={setGnosiaPlayMode}
           onCrewStatusChange={handleCrewStatusChange}
         />
       )}
@@ -348,13 +658,27 @@ export default function App() {
           guided={guidedMode}
           lang={lang}
           soundEnabled={soundEnabled}
+          playMode={onwPlayMode}
           playerCount={playerCount}
           nightPhaseSeconds={nightPhaseSeconds}
+          digitalQrDataUrl={onwQrDataUrl}
+          digitalJoinUrl={onwJoinUrl}
+          digitalPlayers={onwPlayers}
+          digitalDealt={onwRoom?.phase === 'DEALT'}
+          digitalBusy={onwDigitalBusy}
+          digitalError={onwDigitalError}
+          onChangePlayMode={(nextPlayMode) => {
+            setOnwPlayMode(nextPlayMode);
+            if (nextPlayMode === 'PHYSICAL' && playerCount < 3) {
+              setPlayerCount(3);
+            }
+          }}
           onSelectPlayers={setPlayerCount}
           onChangeNightSeconds={setNightPhaseSeconds}
-          onContinueToDeal={() => setScreen('DEAL_AND_LAYOUT')}
+          onContinueToDeal={handleContinueToDeal}
           onBackToSetup={() => setScreen('SETUP')}
           onBackToSplash={handleGoHome}
+          onDealDigitalRoles={handleDealOnwDigitalRoles}
           onStartNight={handleStartNight}
           onInspectRole={handleInspectRole}
         />
@@ -367,7 +691,15 @@ export default function App() {
           lang={lang}
           soundEnabled={soundEnabled}
           nightPhaseSeconds={nightPhaseSeconds}
-          onNightComplete={() => setScreen('DAWN_CONFIRM')}
+          playMode={onwPlayMode}
+          digitalStatusNote={onwNightStatusNote}
+          onStepChange={handleOnwNightStepChange}
+          onNightComplete={() => {
+            if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+              updateOnwRoom(onwRoomId, { phase: 'DAWN', nightStep: 'NONE' }).catch(() => {});
+            }
+            setScreen('DAWN_CONFIRM');
+          }}
         />
       )}
 
@@ -375,7 +707,12 @@ export default function App() {
         <DawnConfirmView
           lang={lang}
           soundEnabled={soundEnabled}
-          onConfirmStartDay={() => setScreen('DAY')}
+          onConfirmStartDay={() => {
+            if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+              updateOnwRoom(onwRoomId, { phase: 'DAY', nightStep: 'NONE' }).catch(() => {});
+            }
+            setScreen('DAY');
+          }}
         />
       )}
 
@@ -385,6 +722,12 @@ export default function App() {
           lang={lang}
           soundEnabled={soundEnabled}
           playerCount={playerCount}
+          playMode={onwPlayMode}
+          digitalPlayers={onwPlayers}
+          digitalVotes={onwVotes}
+          digitalRoundNumber={onwRoom?.roundNumber ?? onwRoundNumber}
+          onStartDigitalVoting={handleStartDigitalVoting}
+          onFinalizeDigitalVote={handleFinalizeDigitalVote}
           onProceedToOutcome={() => setScreen('OUTCOME')}
         />
       )}
@@ -395,7 +738,9 @@ export default function App() {
           lang={lang}
           selectedOutcome={selectedOutcome}
           stats={stats}
-          playerCount={playerCount}
+          playerCount={onwPlayMode === 'DIGITAL' && onwPlayers.length > 0 ? onwPlayers.length : playerCount}
+          digitalEvaluation={onwPlayMode === 'DIGITAL' ? onwDigitalEvaluation : null}
+          digitalPlayers={onwPlayMode === 'DIGITAL' ? onwPlayers : []}
           onSelectOutcome={handleSelectOutcome}
           onReplaySamePlayers={handleReplaySamePlayers}
           onChangePlayers={handleChangePlayers}
@@ -405,6 +750,7 @@ export default function App() {
       <RoleGuideDrawer
         open={rolesOpen}
         gameMode={gameMode}
+        gnosiaPlayMode={gnosiaPlayMode}
         highlightedRole={highlightedRole}
         lang={lang}
         onClose={() => setRolesOpen(false)}
