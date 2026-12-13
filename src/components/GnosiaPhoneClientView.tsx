@@ -39,6 +39,8 @@ const GNOSIA_VOTING_BG_SRC = '/assets/aistudio/grafik_60b0afad.png';
 const GNOSIA_PHASE_BG_SRC = '/assets/aistudio/grafik_758696eb.png';
 const GNOSIA_SPECIAL_PHASE_BG_SRC = '/assets/aistudio/grafik_5c451dae.png';
 const GNOSIA_DOCTOR_PHASE_BG_SRC = '/assets/aistudio/grafik_bee87d96.png';
+const GNOSIA_NIGHT_CABIN_BG_SRC = '/assets/aistudio/grafik_d782741f.png';
+const GNOSIA_COLD_SLEEP_BG_SRC = '/assets/aistudio/grafik_f638d4ab.png';
 
 interface GnosiaPhoneClientViewProps {
   roomId: string;
@@ -102,6 +104,7 @@ export function GnosiaPhoneClientView({
   // Privacy toggle so neighbors cannot peek over shoulder
   const [hideRole, setHideRole] = useState(false);
   const [selectedVoteTarget, setSelectedVoteTarget] = useState<number | null>(null);
+  const [draftNightTarget, setDraftNightTarget] = useState<number | null>(null);
   const [engineerScans, setEngineerScans] = useState<
     Record<number, { targetId: number; targetName: string; isGnosia: boolean }>
   >({});
@@ -110,6 +113,11 @@ export function GnosiaPhoneClientView({
   >({});
 
   const [playersSubRetry, setPlayersSubRetry] = useState(0);
+
+  // Reset local unconfirmed night draft when moving to a new cycle or phase
+  useEffect(() => {
+    setDraftNightTarget(null);
+  }, [room?.cycle, room?.phase]);
 
   // Subscribe to Room document
   useEffect(() => {
@@ -253,7 +261,12 @@ export function GnosiaPhoneClientView({
 
   const handleNightPick = async (targetSlotId: number) => {
     if (!myPlayer || !room || savingAction) return;
+    // Skip no-op writes to protect daily Firestore write quota
+    if (myPlayer.nightActionCycle === room.cycle && myPlayer.nightTargetId === targetSlotId) {
+      return;
+    }
     setSavingAction(true);
+    setErrorMsg(null);
     try {
       await submitPlayerNightTarget(roomId, myPlayer.slotId, room.cycle, targetSlotId);
     } catch {
@@ -458,16 +471,42 @@ export function GnosiaPhoneClientView({
 
   const showRoleSelection = !isDigitalRoom && (myCard === 'NONE' || room.phase === 'LOBBY');
 
+  const isColdSleepBackdrop =
+    room.phase === 'POST_VOTE' && Boolean(room.lastColdSleepName);
   const isVotingBackdrop =
-    room.phase === 'DAY' || room.phase === 'VOTING' || room.phase === 'VOTE_TALLY';
-  const isGnosiaNightBackdrop = room.phase === 'NIGHT' && room.nightStep === 'GNOSIA';
+    room.phase === 'DAY' ||
+    room.phase === 'VOTING' ||
+    room.phase === 'VOTE_TALLY' ||
+    (room.phase === 'POST_VOTE' && !room.lastColdSleepName);
+  const isNightZero = room.phase === 'NIGHT' && room.cycle === 0;
+  const isNightZeroGnosiaBackdrop = isNightZero && room.nightStep === 'GNOSIA';
+  const isGnosiaNightBackdrop =
+    room.phase === 'NIGHT' && room.cycle >= 1 && room.nightStep === 'GNOSIA';
   const isSpecialNightBackdrop =
     room.phase === 'NIGHT' &&
+    room.cycle >= 1 &&
     (room.nightStep === 'PHANTOM_THIEF' || room.nightStep === 'ENGINEER');
-  const isDoctorNightBackdrop = room.phase === 'NIGHT' && room.nightStep === 'DOCTOR';
+  const isDoctorNightBackdrop =
+    room.phase === 'NIGHT' && room.cycle >= 1 && room.nightStep === 'DOCTOR';
+  const isDefaultNightBackdrop =
+    room.phase === 'NIGHT' &&
+    !isNightZeroGnosiaBackdrop &&
+    !isGnosiaNightBackdrop &&
+    !isSpecialNightBackdrop &&
+    !isDoctorNightBackdrop;
 
   return (
     <div className="theme-gnosia relative min-h-[100dvh] px-4 pt-5 pb-10">
+      {isColdSleepBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_COLD_SLEEP_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#040B16]/50 via-[#07162A]/30 to-[#040B16]/58" />
+        </div>
+      )}
       {isVotingBackdrop && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <img
@@ -476,6 +515,16 @@ export function GnosiaPhoneClientView({
             className="h-full w-full scale-[1.01] object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#07182B]/42 via-[#0B253E]/28 to-[#061322]/52" />
+        </div>
+      )}
+      {isNightZeroGnosiaBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_NIGHT_CABIN_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center invert"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#1A0410]/48 via-[#120414]/28 to-[#1A0410]/55" />
         </div>
       )}
       {isGnosiaNightBackdrop && (
@@ -506,6 +555,16 @@ export function GnosiaPhoneClientView({
             className="h-full w-full scale-[1.01] object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#040B16]/50 via-[#07162A]/30 to-[#040B16]/56" />
+        </div>
+      )}
+      {isDefaultNightBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_NIGHT_CABIN_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#040B16]/54 via-[#07162A]/34 to-[#040B16]/60" />
         </div>
       )}
       <div className="relative z-10 mx-auto max-w-lg space-y-4">
@@ -851,11 +910,18 @@ export function GnosiaPhoneClientView({
                   )}
 
                   {isAcFollower && (
-                    <p className="mt-2 text-sm leading-relaxed text-[#2D4360]">
-                      {lang === 'de'
-                        ? 'Du bist heimlich der AC-Anhänger! Du bist ein Mensch (Ingenieur & Doktor sehen dich als Mensch), spielst aber für die Gnosia — stifte tagsüber Verwirrung und hilf ihnen zu gewinnen.'
-                        : 'You are secretly the AC Follower! You scan as Human to Engineer & Doctor, but win with the Gnosia — sow chaos and protect them.'}
-                    </p>
+                    <div className="mt-2.5 space-y-2">
+                      <div className="border-2 border-[#C93B34]/45 bg-[#FEE2E2]/80 p-2.5 text-sm font-bold text-[#991B1B]">
+                        {lang === 'de'
+                          ? 'Du darfst lügen! Dein Job ist es, Verwirrung zu stiften.'
+                          : 'You are allowed to lie! Your job is to sow confusion.'}
+                      </div>
+                      <p className="text-sm leading-relaxed text-[#2D4360]">
+                        {lang === 'de'
+                          ? 'Du bist heimlich der AC-Anhänger! Du bist ein Mensch (Ingenieur & Doktor sehen dich als Mensch), spielst aber für die Gnosia — behaupte z. B. falsche Rollen oder Prüfergebnisse, lenke die Crew ab und hilf den Gnosia zu gewinnen.'
+                          : 'You are secretly the AC Follower! You scan as Human to Engineer & Doctor, but win with the Gnosia — fake roles or reports during debates, mislead the Crew, and help the Gnosia win.'}
+                      </p>
+                    </div>
                   )}
 
                   {isEngineer && (
@@ -1216,116 +1282,266 @@ export function GnosiaPhoneClientView({
               </h2>
             </div>
 
-            {/* Guardian Angel: Protect 1 other alive player */}
-            {isGuardianAngel && (
-              <div className="mt-3">
-                <p className="flex items-center gap-2 text-base font-semibold text-[#0284C7]">
-                  <Shield className="h-5 w-5" aria-hidden="true" />
-                  <span>
-                    {lang === 'de'
-                      ? 'Wen möchtest du heute Nacht schützen?'
-                      : 'Who do you want to protect tonight?'}
-                  </span>
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {selectableNightTargets.map((p) => {
-                      const picked = hasPickedNightTarget && myPlayer.nightTargetId === p.slotId;
+            {/* Guardian Angel: Protect 1 other alive player (local draft -> 1 confirmed write) */}
+            {isGuardianAngel && (() => {
+              const effectiveSelection =
+                draftNightTarget ?? (hasPickedNightTarget ? myPlayer.nightTargetId : null);
+              const alreadyConfirmedSame =
+                hasPickedNightTarget && effectiveSelection === myPlayer.nightTargetId;
+              return (
+                <div className="mt-3">
+                  <p className="flex items-center gap-2 text-base font-semibold text-[#0284C7]">
+                    <Shield className="h-5 w-5" aria-hidden="true" />
+                    <span>
+                      {lang === 'de'
+                        ? 'Wen möchtest du heute Nacht schützen?'
+                        : 'Who do you want to protect tonight?'}
+                    </span>
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    {selectableNightTargets.map((p) => {
+                      const selected = effectiveSelection === p.slotId;
                       return (
                         <button
                           key={p.slotId}
                           type="button"
                           disabled={savingAction}
-                          onClick={() => handleNightPick(p.slotId)}
-                          className={`pixel-btn min-h-[58px] px-3 py-3 font-display text-lg font-bold ${
-                            picked ? 'pixel-btn-cyan' : ''
+                          onClick={() => setDraftNightTarget(p.slotId)}
+                          className={`pixel-btn flex min-h-[58px] items-center justify-center gap-1.5 px-3 py-3 font-display text-lg font-bold ${
+                            selected ? 'pixel-btn-cyan' : ''
                           }`}
                         >
-                          {p.name}
+                          {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                          <span className="truncate">{p.name}</span>
                         </button>
                       );
                     })}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={effectiveSelection === null || alreadyConfirmedSame || savingAction}
+                    onClick={() => {
+                      if (effectiveSelection !== null) {
+                        handleNightPick(effectiveSelection);
+                      }
+                    }}
+                    className="pixel-btn pixel-btn-cyan mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2 font-display text-lg font-bold"
+                  >
+                    <Check className="h-5 w-5" aria-hidden="true" />
+                    <span>
+                      {alreadyConfirmedSame
+                        ? lang === 'de'
+                          ? `Bestätigt: ${currentNightTargetName}`
+                          : `Confirmed: ${currentNightTargetName}`
+                        : hasPickedNightTarget
+                        ? lang === 'de'
+                          ? 'Neuen Schutz bestätigen'
+                          : 'Confirm New Protection'
+                        : lang === 'de'
+                        ? 'Schutz bestätigen'
+                        : 'Confirm Protection'}
+                    </span>
+                  </button>
+                  {hasPickedNightTarget && (
+                    <p className="mt-2.5 text-sm font-bold text-[#0284C7]">
+                      {lang === 'de'
+                        ? `✓ Schutz bestätigt für ${currentNightTargetName}`
+                        : `✓ Protection confirmed for ${currentNightTargetName}`}
+                    </p>
+                  )}
                 </div>
-                {hasPickedNightTarget && (
-                  <p className="mt-3 text-sm font-bold text-[#0284C7]">
-                    {lang === 'de'
-                      ? `✓ Schutz gesendet für ${currentNightTargetName}`
-                      : `✓ Protection sent for ${currentNightTargetName}`}
-                  </p>
-                )}
-              </div>
-            )}
+              );
+            })()}
 
-            {/* AC Follower: Cover tap */}
+            {/* AC Follower: No night action — show role reminder only */}
             {isAcFollower && (
-              <div className="mt-3">
-                <p className="text-base font-semibold text-[#C93B34]">
+              <div className="mt-3 space-y-2.5">
+                <div className="border-2 border-[#C93B34]/45 bg-[#FEE2E2]/80 px-3.5 py-2.5 text-sm font-bold text-[#991B1B]">
                   {lang === 'de'
-                    ? 'Tarn-Auswahl (kein Effekt — täuscht Tippen vor):'
-                    : 'Cover selection (no effect — blends in):'}
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {selectableNightTargets.map((p) => {
-                      const picked = hasPickedNightTarget && myPlayer.nightTargetId === p.slotId;
-                      return (
-                        <button
-                          key={p.slotId}
-                          type="button"
-                          disabled={savingAction}
-                          onClick={() => handleNightPick(p.slotId)}
-                          className={`pixel-btn min-h-[58px] px-3 py-3 font-display text-lg font-bold ${
-                            picked ? 'pixel-btn-primary' : ''
-                          }`}
-                        >
-                          {p.name}
-                        </button>
-                      );
-                    })}
+                    ? 'Hinweis: Du darfst lügen — dein Job ist es, tagsüber Verwirrung zu stiften und den Gnosia zum Sieg zu verhelfen.'
+                    : 'Tip: You are allowed to lie — your job is to sow confusion during the day and help the Gnosia win.'}
                 </div>
+                <p className="text-sm font-semibold text-[#475569]">
+                  {lang === 'de'
+                    ? 'Nachts hast du keine Aktion — warte einfach ruhig ab.'
+                    : 'You have no night action — simply wait quietly.'}
+                </p>
               </div>
             )}
 
-            {/* Werewolf / Gnosia: Choose elimination target */}
-            {isGnosia && (
-              <div className="mt-3">
-                <p className="flex items-center gap-2 text-base font-semibold text-[#C93B34]">
-                  <Skull className="h-5 w-5" aria-hidden="true" />
-                  <span>
-                    {isDigitalRoom
-                      ? lang === 'de'
-                        ? 'Wen sollen die Gnosia heute Nacht eliminieren?'
-                        : 'Who should the Gnosia eliminate tonight?'
-                      : lang === 'de'
-                      ? 'Wen sollen die Werwölfe heute Nacht eliminieren?'
-                      : 'Who should the Werewolves eliminate tonight?'}
-                  </span>
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {gnosiaNightTargets.map((p) => {
-                      const picked = hasPickedNightTarget && myPlayer.nightTargetId === p.slotId;
+            {/* Werewolf / Gnosia: Confirmed majority vote (0 extra reads, only writes on Confirm) */}
+            {isGnosia && (() => {
+              const aliveGnosiaPlayers = roomPlayers.filter(
+                (rp) => rp.cardRole === 'werewolf' && rp.status === 'ALIVE'
+              );
+              const confirmedGnosiaVotes = aliveGnosiaPlayers.filter(
+                (rp) => rp.nightActionCycle === room.cycle && rp.nightTargetId > 0
+              );
+              const voteCountByTarget: Record<number, number> = {};
+              confirmedGnosiaVotes.forEach((voter) => {
+                voteCountByTarget[voter.nightTargetId] =
+                  (voteCountByTarget[voter.nightTargetId] ?? 0) + 1;
+              });
+              const maxGnosiaVotes = Math.max(0, ...Object.values(voteCountByTarget));
+              const topTargetIds = Object.entries(voteCountByTarget)
+                .filter(([, count]) => count === maxGnosiaVotes && maxGnosiaVotes > 0)
+                .map(([id]) => Number(id));
+              const isTied = topTargetIds.length > 1;
+              const leadingTargetName =
+                topTargetIds.length === 1
+                  ? roomPlayers.find((p) => p.slotId === topTargetIds[0])?.name ?? ''
+                  : '';
+
+              const effectiveSelection =
+                draftNightTarget ?? (hasPickedNightTarget ? myPlayer.nightTargetId : null);
+              const alreadyConfirmedSame =
+                hasPickedNightTarget && effectiveSelection === myPlayer.nightTargetId;
+
+              return (
+                <div className="mt-3">
+                  <p className="flex items-center gap-2 text-base font-semibold text-[#C93B34]">
+                    <Skull className="h-5 w-5" aria-hidden="true" />
+                    <span>
+                      {isDigitalRoom
+                        ? lang === 'de'
+                          ? 'Wen sollen die Gnosia heute Nacht eliminieren?'
+                          : 'Who should the Gnosia eliminate tonight?'
+                        : lang === 'de'
+                        ? 'Wen sollen die Werwölfe heute Nacht eliminieren?'
+                        : 'Who should the Werewolves eliminate tonight?'}
+                    </span>
+                  </p>
+
+                  {/* Confirmed-only Gnosia team tally (shown when 2+ alive Gnosia) */}
+                  {aliveGnosiaPlayers.length > 1 && (
+                    <div className="mt-3 border-2 border-[#C93B34]/35 bg-[#FFF5F5] p-3 text-left">
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-[#991B1B]">
+                        <span>
+                          {lang === 'de'
+                            ? 'Bestätigte Gnosia-Stimmen'
+                            : 'Confirmed Gnosia Votes'}
+                        </span>
+                        <span className="tabular-nums">
+                          {confirmedGnosiaVotes.length} / {aliveGnosiaPlayers.length}
+                        </span>
+                      </div>
+
+                      {confirmedGnosiaVotes.length === 0 ? (
+                        <p className="mt-1.5 text-sm font-medium text-[#7F1D1D]/80">
+                          {lang === 'de'
+                            ? 'Noch keine Stimme bestätigt. Erst nach „Ziel bestätigen“ sichtbar.'
+                            : 'No confirmed votes yet. Visible to partners only after confirming.'}
+                        </p>
+                      ) : (
+                        <div className="mt-2 space-y-1">
+                          {confirmedGnosiaVotes.map((voter) => {
+                            const targetName =
+                              roomPlayers.find((p) => p.slotId === voter.nightTargetId)?.name ??
+                              `#${voter.nightTargetId}`;
+                            return (
+                              <div
+                                key={voter.slotId}
+                                className="flex items-center justify-between gap-2 text-sm font-bold text-[#7F1D1D]"
+                              >
+                                <span className="truncate">
+                                  {voter.name}
+                                  {voter.slotId === myPlayer.slotId
+                                    ? lang === 'de'
+                                      ? ' (Du)'
+                                      : ' (You)'
+                                    : ''}
+                                </span>
+                                <span className="shrink-0">→ {targetName}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {confirmedGnosiaVotes.length > 0 && (
+                        <p className="mt-2 border-t border-[#C93B34]/20 pt-2 text-xs font-bold text-[#991B1B]">
+                          {isTied
+                            ? lang === 'de'
+                              ? 'Gleichstand — bei Zeitablauf entscheidet der Zufall unter den Spitzenzielen.'
+                              : 'Tied — when time runs out, one of the tied targets is chosen at random.'
+                            : lang === 'de'
+                            ? `Aktuelle Mehrheit: ${leadingTargetName}`
+                            : `Current majority: ${leadingTargetName}`}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    {gnosiaNightTargets.map((p) => {
+                      const selected = effectiveSelection === p.slotId;
+                      const confirmedCount = voteCountByTarget[p.slotId] ?? 0;
                       return (
                         <button
                           key={p.slotId}
                           type="button"
                           disabled={savingAction}
-                          onClick={() => handleNightPick(p.slotId)}
-                          className={`pixel-btn min-h-[58px] px-3 py-3 font-display text-lg font-bold ${
-                            picked ? 'pixel-btn-primary' : ''
+                          onClick={() => setDraftNightTarget(p.slotId)}
+                          className={`pixel-btn flex min-h-[58px] items-center justify-between gap-2 px-3 py-3 font-display text-lg font-bold ${
+                            selected ? 'pixel-btn-primary' : ''
                           }`}
                         >
-                          {p.name}
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                            <span className="truncate">{p.name}</span>
+                          </span>
+                          {confirmedCount > 0 && (
+                            <span
+                              className={`shrink-0 border px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                                selected
+                                  ? 'border-white/60 bg-white/20 text-white'
+                                  : 'border-[#C93B34]/50 bg-[#FEE2E2] text-[#991B1B]'
+                              }`}
+                            >
+                              {confirmedCount}×
+                            </span>
+                          )}
                         </button>
                       );
                     })}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={effectiveSelection === null || alreadyConfirmedSame || savingAction}
+                    onClick={() => {
+                      if (effectiveSelection !== null) {
+                        handleNightPick(effectiveSelection);
+                      }
+                    }}
+                    className="pixel-btn pixel-btn-primary mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2 font-display text-lg font-bold"
+                  >
+                    <Skull className="h-5 w-5" aria-hidden="true" />
+                    <span>
+                      {alreadyConfirmedSame
+                        ? lang === 'de'
+                          ? `Bestätigt: ${currentNightTargetName}`
+                          : `Confirmed: ${currentNightTargetName}`
+                        : hasPickedNightTarget
+                        ? lang === 'de'
+                          ? 'Neues Ziel bestätigen'
+                          : 'Confirm New Target'
+                        : lang === 'de'
+                        ? 'Ziel bestätigen'
+                        : 'Confirm Target'}
+                    </span>
+                  </button>
+
+                  {hasPickedNightTarget && (
+                    <p className="mt-2.5 text-sm font-bold text-[#C93B34]">
+                      {lang === 'de'
+                        ? `✓ Dein bestätigtes Ziel: ${currentNightTargetName}`
+                        : `✓ Your confirmed target: ${currentNightTargetName}`}
+                    </p>
+                  )}
                 </div>
-                {hasPickedNightTarget && (
-                  <p className="mt-3 text-sm font-bold text-[#C93B34]">
-                    {lang === 'de'
-                      ? `✓ Ziel gesendet: ${currentNightTargetName}`
-                      : `✓ Target sent: ${currentNightTargetName}`}
-                  </p>
-                )}
-              </div>
-            )}
+              );
+            })()}
 
             {/* Engineer: 1 scan per night directly on smartphone */}
             {isEngineer && (
@@ -1588,6 +1804,13 @@ export function GnosiaPhoneClientView({
                     ? 'Warte auf nächste Phase…'
                     : 'Waiting for next phase…'}
                 </p>
+                {room.phase === 'DAY' && (
+                  <p className="mt-2.5 inline-block border-2 border-[#0284C7]/35 bg-[#EFF6FF]/90 px-3.5 py-1.5 font-display text-sm font-bold tabular-nums text-[#0F2440]">
+                    {lang === 'de'
+                      ? `Anwesende Gnosia: ${room.gnosiaCount}`
+                      : `Gnosia Aboard: ${room.gnosiaCount}`}
+                  </p>
+                )}
               </>
             )}
           </section>

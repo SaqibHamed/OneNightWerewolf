@@ -4,49 +4,38 @@ import { DeckComposition, Language, PhantomSecretRole, RoleId } from '../types/g
  * Physical One Night Werewolf cardset mapped to Gnosia Mode (no center cards):
  * Total physical deck = 2 Werewolves, 1 Sorcerer, 1 Phantom Thief, 4 Villagers (8 cards max).
  */
-export function getGnosiaDeck(playerCount: number, gnosiaCount: number): DeckComposition {
+export function getGnosiaDeck(
+  playerCount: number,
+  gnosiaCount: number,
+  hasEngineer = true,
+  hasPhantom = true
+): DeckComposition {
   const clampedPlayers = Math.max(1, Math.min(8, playerCount));
+  // Physical cardset has only 4 Villagers -> 8 players requires 2 Gnosia (1 Gnosia only up to 7 players)
+  const minGnosia = clampedPlayers >= 8 ? 2 : 1;
   const maxGnosia = clampedPlayers === 1 ? 1 : 2;
-  const clampedGnosia = Math.max(1, Math.min(maxGnosia, gnosiaCount));
+  const clampedGnosia = Math.max(minGnosia, Math.min(maxGnosia, gnosiaCount));
 
-  if (clampedPlayers === 1) {
-    return {
-      playerCount: 1,
-      totalCards: 1,
-      centerCards: 0,
-      counts: { werewolf: 1, fortune_teller: 0, phantom_thief: 0, villager: 0 },
-    };
-  }
-  if (clampedPlayers === 2) {
-    const hasTwoGnosia = clampedGnosia === 2;
-    return {
-      playerCount: 2,
-      totalCards: 2,
-      centerCards: 0,
-      counts: {
-        werewolf: hasTwoGnosia ? 2 : 1,
-        fortune_teller: 0,
-        phantom_thief: hasTwoGnosia ? 0 : 1,
-        villager: 0,
-      },
-    };
-  }
-  if (clampedPlayers === 3) {
-    const hasTwoGnosia = clampedGnosia === 2;
-    return {
-      playerCount: 3,
-      totalCards: 3,
-      centerCards: 0,
-      counts: {
-        werewolf: hasTwoGnosia ? 2 : 1,
-        fortune_teller: hasTwoGnosia ? 0 : 1,
-        phantom_thief: 1,
-        villager: 0,
-      },
-    };
+  const remaining = clampedPlayers - clampedGnosia;
+  const minSpecials = Math.max(0, remaining - 4);
+  const maxSpecials = Math.min(2, remaining);
+
+  let engineer = hasEngineer ? 1 : 0;
+  let phantom = hasPhantom ? 1 : 0;
+
+  // Trim if more special roles than available slots
+  if (engineer + phantom > maxSpecials) {
+    if (phantom > 0 && engineer + phantom > maxSpecials) phantom = 0;
+    if (engineer > 0 && engineer + phantom > maxSpecials) engineer = 0;
   }
 
-  const crewCount = Math.max(1, clampedPlayers - clampedGnosia - 2);
+  // Fill required specials so Villagers never exceed the 4 physical cards in the box
+  if (engineer + phantom < minSpecials) {
+    if (engineer === 0 && engineer + phantom < minSpecials) engineer = 1;
+    if (phantom === 0 && engineer + phantom < minSpecials) phantom = 1;
+  }
+
+  const crewCount = Math.max(0, remaining - engineer - phantom);
 
   return {
     playerCount: clampedPlayers,
@@ -54,8 +43,8 @@ export function getGnosiaDeck(playerCount: number, gnosiaCount: number): DeckCom
     centerCards: 0,
     counts: {
       werewolf: clampedGnosia,
-      fortune_teller: 1,
-      phantom_thief: 1,
+      fortune_teller: engineer,
+      phantom_thief: phantom,
       villager: crewCount,
     },
   };
@@ -82,14 +71,15 @@ export function getGnosiaDigitalDeck(
   hasGuardianAngel: boolean,
   hasAcFollower: boolean,
   hasDoctor = true,
-  hasGuardDuty = true
+  hasGuardDuty = true,
+  hasEngineer = true
 ): GnosiaDigitalDeck {
   const clampedPlayers = Math.max(1, Math.min(12, playerCount));
   const maxGnosia = clampedPlayers <= 1 ? 1 : clampedPlayers <= 5 ? 2 : 3;
   const clampedGnosia = Math.max(1, Math.min(maxGnosia, gnosiaCount));
 
   let remaining = clampedPlayers - clampedGnosia;
-  const engineerCount = remaining > 0 ? 1 : 0;
+  const engineerCount = hasEngineer && remaining > 0 ? 1 : 0;
   remaining -= engineerCount;
 
   const doctorCount = hasDoctor && remaining > 0 ? 1 : 0;
@@ -255,8 +245,8 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
     },
     teamAccent: 'crimson',
     description: {
-      de: 'Als AC-Anhänger bist du selbst ein Mensch (und wirst von Ingenieur & Doktor als Mensch erkannt), spielst aber heimlich für die Gnosia — du kennst sie nicht, stiftest tagsüber Verwirrung und gewinnst mit ihnen.',
-      en: 'As AC Follower, you are Human (scanned as Human by Engineer & Doctor), but secretly help the Gnosia win — you don’t know who they are, so lie, bluff, and sow chaos during debates.',
+      de: 'Du darfst lügen — dein Job ist es, Verwirrung zu stiften! Als AC-Anhänger bist du selbst ein Mensch (Ingenieur & Doktor sehen dich als Mensch), spielst aber heimlich für die Gnosia: Behaupte z. B. falsche Rollen oder Befunde, um die Crew abzulenken und mit den Gnosia zu gewinnen.',
+      en: 'You are allowed to lie — your job is to sow confusion! As AC Follower, you scan as Human to the Engineer & Doctor, but secretly play for the Gnosia: fake roles or scan reports during debates to mislead the Crew and win with the Gnosia.',
     },
   },
   {
@@ -319,7 +309,7 @@ export const GNOSIA_COPY = {
     acFollowerName: 'AC-Anhänger',
     acFollowerTeam: 'Gnosia-Team',
     acFollowerDesc:
-      'Du spielst für die Gnosia und gewinnst mit ihnen — aber du kennst sie nicht. Tippe zur Tarnung beliebig oder warte ab.',
+      'Du darfst lügen — dein Job ist es, Verwirrung zu stiften! Du spielst für die Gnosia und gewinnst mit ihnen (auch wenn du sie nicht kennst). Behaupte tagsüber z. B. falsche Rollen oder Befunde — nachts hast du keine Aktion.',
     gnosiaAttackPrompt: 'Wählt 1 aktiven Spieler, der heute Nacht eliminiert wird:',
     guardianProtectPrompt: 'Wähle 1 aktiven Spieler, den du heute Nacht schützt:',
     acDummyPrompt: 'Tarn-Auswahl (hat keine Wirkung — täuscht Geräusche vor):',
@@ -401,7 +391,7 @@ export const GNOSIA_COPY = {
     acFollowerName: 'AC Follower',
     acFollowerTeam: 'Gnosia Team',
     acFollowerDesc:
-      'You win alongside the Gnosia — without knowing who they are. Tap any button as cover or wait quietly.',
+      'You are allowed to lie — your job is to sow confusion! You play for the Gnosia and win alongside them (even though you don’t know who they are). Bluff roles or reports during the day — you have no night action.',
     gnosiaAttackPrompt: 'Select 1 active player to eliminate tonight:',
     guardianProtectPrompt: 'Select 1 active player to protect tonight:',
     acDummyPrompt: 'Cover selection (no effect — hides audio/timing cues):',
