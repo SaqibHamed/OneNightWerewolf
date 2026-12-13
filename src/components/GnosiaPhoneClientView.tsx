@@ -35,6 +35,10 @@ import { GnosiaRoleIcon, mapCardSelectionToGnosiaIcon } from './GnosiaRoleIcon';
 import { RoleCardArt } from './RoleCardArt';
 
 const GNOSIA_LOGO_SRC = '/images/gnosia-logo.png?v=2';
+const GNOSIA_VOTING_BG_SRC = '/assets/aistudio/grafik_60b0afad.png';
+const GNOSIA_PHASE_BG_SRC = '/assets/aistudio/grafik_758696eb.png';
+const GNOSIA_SPECIAL_PHASE_BG_SRC = '/assets/aistudio/grafik_5c451dae.png';
+const GNOSIA_DOCTOR_PHASE_BG_SRC = '/assets/aistudio/grafik_bee87d96.png';
 
 interface GnosiaPhoneClientViewProps {
   roomId: string;
@@ -454,9 +458,57 @@ export function GnosiaPhoneClientView({
 
   const showRoleSelection = !isDigitalRoom && (myCard === 'NONE' || room.phase === 'LOBBY');
 
+  const isVotingBackdrop =
+    room.phase === 'DAY' || room.phase === 'VOTING' || room.phase === 'VOTE_TALLY';
+  const isGnosiaNightBackdrop = room.phase === 'NIGHT' && room.nightStep === 'GNOSIA';
+  const isSpecialNightBackdrop =
+    room.phase === 'NIGHT' &&
+    (room.nightStep === 'PHANTOM_THIEF' || room.nightStep === 'ENGINEER');
+  const isDoctorNightBackdrop = room.phase === 'NIGHT' && room.nightStep === 'DOCTOR';
+
   return (
-    <div className="theme-gnosia min-h-[100dvh] px-4 pt-5 pb-10">
-      <div className="mx-auto max-w-lg space-y-4">
+    <div className="theme-gnosia relative min-h-[100dvh] px-4 pt-5 pb-10">
+      {isVotingBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_VOTING_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#07182B]/42 via-[#0B253E]/28 to-[#061322]/52" />
+        </div>
+      )}
+      {isGnosiaNightBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_PHASE_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center invert"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#1A0410]/48 via-[#120414]/28 to-[#1A0410]/55" />
+        </div>
+      )}
+      {isSpecialNightBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_SPECIAL_PHASE_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#040B16]/52 via-[#07162A]/32 to-[#040B16]/58" />
+        </div>
+      )}
+      {isDoctorNightBackdrop && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          <img
+            src={GNOSIA_DOCTOR_PHASE_BG_SRC}
+            alt=""
+            className="h-full w-full scale-[1.01] object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#040B16]/50 via-[#07162A]/30 to-[#040B16]/56" />
+        </div>
+      )}
+      <div className="relative z-10 mx-auto max-w-lg space-y-4">
         {/* Top Mobile Header */}
         <header className="flex items-center justify-between gap-3">
           <img src={GNOSIA_LOGO_SRC} alt="Gnosia" className="h-10 w-auto object-contain" />

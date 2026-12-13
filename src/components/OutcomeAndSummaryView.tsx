@@ -137,7 +137,44 @@ export function OutcomeAndSummaryView({
           {info.summaryHeadline[lang]}
         </h1>
 
-        <p className="mx-auto mt-4 max-w-3xl text-lg leading-relaxed text-[#E2DDD2] sm:text-xl">
+        {digitalEvaluation && (() => {
+          const eliminatedSummary = digitalEvaluation.eliminatedSlotIds
+            .map((id) => {
+              const name = digitalPlayers.find((p) => p.slotId === id)?.name ?? `#${id}`;
+              const roleName = ROLES[digitalEvaluation.finalRoles[id]]?.name[lang] ?? '';
+              return roleName ? `${name} (${roleName})` : name;
+            })
+            .join(', ');
+
+          const autoReason =
+            digitalEvaluation.outcome === 'WEREWOLVES_DEFEATED'
+              ? lang === 'de'
+                ? `Automatische Auswertung: ${eliminatedSummary} wurde verbannt — ein Werwolf wurde erfolgreich enttarnt!`
+                : `Automatic Evaluation: ${eliminatedSummary} was eliminated — a Werewolf was caught!`
+              : digitalEvaluation.outcome === 'PEACEFUL_VILLAGE'
+              ? lang === 'de'
+                ? 'Automatische Auswertung: Niemand wurde verbannt und beide Werwölfe lagen in der Tischmitte!'
+                : 'Automatic Evaluation: No one was eliminated and both Werewolves were in the center!'
+              : digitalEvaluation.eliminatedSlotIds.length > 0
+              ? digitalEvaluation.noWerewolfAmongPlayers
+                ? lang === 'de'
+                  ? `Automatische Auswertung: ${eliminatedSummary} wurde unschuldig verbannt, obwohl beide Werwölfe in der Mitte lagen!`
+                  : `Automatic Evaluation: ${eliminatedSummary} was wrongly eliminated even though both Werewolves were in the center!`
+                : lang === 'de'
+                ? `Automatische Auswertung: ${eliminatedSummary} wurde verbannt — die Werwölfe blieben unentdeckt!`
+                : `Automatic Evaluation: ${eliminatedSummary} was eliminated — the Werewolves survived!`
+              : lang === 'de'
+              ? 'Automatische Auswertung: Niemand wurde verbannt, obwohl mindestens ein Werwolf unter den Spielern war!'
+              : 'Automatic Evaluation: No one was eliminated while at least one Werewolf was among the players!';
+
+          return (
+            <p className={`mx-auto mt-4 max-w-3xl text-lg font-bold sm:text-xl ${iconColor}`}>
+              {autoReason}
+            </p>
+          );
+        })()}
+
+        <p className="mx-auto mt-3 max-w-3xl text-lg leading-relaxed text-[#E2DDD2] sm:text-xl">
           {info.summaryBody[lang]}
         </p>
 

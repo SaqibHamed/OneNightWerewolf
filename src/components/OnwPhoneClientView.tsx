@@ -399,8 +399,8 @@ export function OnwPhoneClientView({
             </h1>
             <p className="mt-2 text-sm text-[#B6C0D2]">
               {lang === 'de'
-                ? `Digitalmodus (${players.length}/${room.playerCount} Spieler verbunden). Gib deinen Spielernamen ein — deine geheime Rolle wird automatisch zugelost.`
-                : `Digital Mode (${players.length}/${room.playerCount} players joined). Enter your name — your secret role will be dealt automatically.`}
+                ? `Digitalmodus (${players.length} verbunden · max. ${room.playerCount}). Gib deinen Spielernamen ein — deine geheime Rolle wird automatisch zugelost, sobald alle bereit sind.`
+                : `Digital Mode (${players.length} joined · max ${room.playerCount}). Enter your name — your secret role will be dealt automatically once everyone is ready.`}
             </p>
 
             <form onSubmit={handleJoin} className="mt-5 space-y-4">
@@ -935,7 +935,24 @@ export function OnwPhoneClientView({
               <h1 className="mt-3 font-display text-2xl font-bold text-[#F3EFE6]">
                 {OUTCOME_CONTENT[evaluation.outcome].summaryHeadline[lang]}
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[#E2DDD2]">
+              <p className="mt-2 text-sm font-bold text-[#D6B26E]">
+                {evaluation.outcome === 'WEREWOLVES_DEFEATED'
+                  ? lang === 'de'
+                    ? 'Automatische Auswertung: Mindestens ein Werwolf wurde verbannt!'
+                    : 'Automatic Evaluation: At least one Werewolf was eliminated!'
+                  : evaluation.outcome === 'PEACEFUL_VILLAGE'
+                  ? lang === 'de'
+                    ? 'Automatische Auswertung: Niemand verbannt & beide Werwölfe lagen in der Mitte!'
+                    : 'Automatic Evaluation: No one eliminated & both Werewolves were in the center!'
+                  : evaluation.eliminatedSlotIds.length > 0
+                  ? lang === 'de'
+                    ? 'Automatische Auswertung: Ein Unschuldiger wurde verbannt — Werwölfe gewinnen!'
+                    : 'Automatic Evaluation: An innocent was eliminated — Werewolves win!'
+                  : lang === 'de'
+                  ? 'Automatische Auswertung: Niemand wurde verbannt, aber ein Werwolf war im Dorf!'
+                  : 'Automatic Evaluation: No one was eliminated while a Werewolf was in the village!'}
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#E2DDD2]">
                 {OUTCOME_CONTENT[evaluation.outcome].description[lang]}
               </p>
             </section>

@@ -136,93 +136,61 @@ export function SetupFlow({
                     onChangePlayMode('PHYSICAL');
                     if (playerCount < 3) onSelectPlayers(3);
                   }}
-                  className={`pixel-btn flex min-h-[76px] items-center justify-center gap-3 px-4 py-3 text-left ${
+                  className={`pixel-btn flex min-h-[64px] items-center justify-center gap-3 px-4 py-3 ${
                     playMode === 'PHYSICAL' ? 'pixel-btn-gold' : 'text-[#B6C0D2]'
                   }`}
                 >
                   <Layers className="h-6 w-6 shrink-0" aria-hidden="true" />
-                  <div>
-                    <div className="font-display text-lg font-bold leading-tight sm:text-xl">
-                      {lang === 'de' ? 'Mit Karten' : 'Physical Cards'}
-                    </div>
-                    <div className="text-xs opacity-80 sm:text-sm">
-                      {lang === 'de' ? 'Klassisch am Tisch' : 'Classic tabletop'}
-                    </div>
-                  </div>
+                  <span className="font-display text-lg font-bold leading-tight sm:text-xl">
+                    {lang === 'de' ? 'Mit Karten' : 'Physical Cards'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   aria-pressed={playMode === 'DIGITAL'}
                   onClick={() => onChangePlayMode('DIGITAL')}
-                  className={`pixel-btn flex min-h-[76px] items-center justify-center gap-3 px-4 py-3 text-left ${
+                  className={`pixel-btn flex min-h-[64px] items-center justify-center gap-3 px-4 py-3 ${
                     playMode === 'DIGITAL' ? 'pixel-btn-gold' : 'text-[#B6C0D2]'
                   }`}
                 >
                   <QrCode className="h-6 w-6 shrink-0" aria-hidden="true" />
-                  <div>
-                    <div className="font-display text-lg font-bold leading-tight sm:text-xl">
-                      {lang === 'de' ? 'Digitalmodus (QR)' : 'Digital Mode (QR)'}
-                    </div>
-                    <div className="text-xs opacity-80 sm:text-sm">
-                      {lang === 'de'
-                        ? 'Ohne Karten · Züge & Abstimmung am Handy'
-                        : 'No cards · Phone turns & voting'}
-                    </div>
-                  </div>
+                  <span className="font-display text-lg font-bold leading-tight sm:text-xl">
+                    {lang === 'de' ? 'Digitalmodus (QR)' : 'Digital Mode (QR)'}
+                  </span>
                 </button>
               </div>
             </div>
 
-            {/* 1. Player Count Selection */}
-            <div className="border-t-2 border-[#E5D6B3]/16 pt-6">
-              <h1 className="font-display text-2xl font-bold text-[#F3EFE6] sm:text-3xl lg:text-4xl">
-                {copy.setupTitle}
-              </h1>
+            {/* 1. Player Count Selection (Physical Mode only — Digital Mode uses flexible QR lobby) */}
+            {playMode === 'PHYSICAL' && (
+              <div className="border-t-2 border-[#E5D6B3]/16 pt-6">
+                <h1 className="font-display text-2xl font-bold text-[#F3EFE6] sm:text-3xl lg:text-4xl">
+                  {copy.setupTitle}
+                </h1>
 
-              <div
-                className={`mt-4 grid gap-3 sm:gap-4 ${
-                  playMode === 'DIGITAL' ? 'grid-cols-6' : 'grid-cols-5'
-                }`}
-              >
-                {playerOptions.map((count) => {
-                  const active = count === playerCount;
-                  const isUnplayableTest = count <= 2;
-                  return (
-                    <button
-                      key={count}
-                      type="button"
-                      onClick={() => onSelectPlayers(count)}
-                      aria-pressed={active}
-                      className={`pixel-btn flex min-h-[80px] flex-col items-center justify-center transition-opacity sm:min-h-[96px] ${
-                        active ? 'pixel-btn-gold' : 'text-[#B6C0D2]'
-                      } ${isUnplayableTest ? (active ? 'opacity-85' : 'opacity-40 hover:opacity-75') : ''}`}
-                    >
-                      <span className="font-display text-3xl font-bold tabular-nums sm:text-4xl">
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {playMode === 'DIGITAL' && playerCount <= 2 && (
-                <div
-                  role="alert"
-                  className="mt-4 flex items-start gap-2.5 border-2 border-[#D97706] bg-[#D97706]/15 px-4 py-3 text-sm font-semibold text-[#FCD34D] sm:text-base"
-                >
-                  <AlertTriangle
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#F59E0B]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {lang === 'de'
-                      ? 'Warnung: Mit 2 Spielern ist diese Auswahl regulär unspielbar (nur für Testzwecke). Für eine echte Runde werden mindestens 3 Spieler benötigt.'
-                      : 'Warning: This 2-player selection is unplayable for a normal game (testing & debugging only). At least 3 players are required for a regular round.'}
-                  </span>
+                <div className="mt-4 grid grid-cols-5 gap-3 sm:gap-4">
+                  {playerOptions.map((count) => {
+                    const active = count === playerCount;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => onSelectPlayers(count)}
+                        aria-pressed={active}
+                        className={`pixel-btn flex min-h-[80px] flex-col items-center justify-center sm:min-h-[96px] ${
+                          active ? 'pixel-btn-gold' : 'text-[#B6C0D2]'
+                        }`}
+                      >
+                        <span className="font-display text-3xl font-bold tabular-nums sm:text-4xl">
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* 2. Night Turn Duration Selection */}
             <div className="border-t-2 border-[#E5D6B3]/16 pt-6">
@@ -268,21 +236,35 @@ export function SetupFlow({
                 {copy.deckCompositionTitle}
               </h2>
 
-              <p className="mt-3 text-base font-medium tabular-nums text-[#B6C0D2] sm:text-lg">
-                <strong className="font-display text-[#D6B26E]">{deck.totalCards}</strong>{' '}
-                {copy.cardsTotalLabel}
-                <span className="mx-2 text-[#9AA6BC]/40" aria-hidden="true">·</span>
-                <strong className="font-display text-[#F3EFE6]">{deck.playerCount}</strong>{' '}
-                {copy.cardsPlayersLabel}
-                <span className="mx-2 text-[#9AA6BC]/40" aria-hidden="true">·</span>
-                <strong className="font-display text-[#F3EFE6]">{deck.centerCards}</strong>{' '}
-                {copy.cardsCenterLabel}
-              </p>
+              {playMode === 'DIGITAL' ? (
+                <p className="mt-3 text-base font-medium text-[#B6C0D2] sm:text-lg">
+                  {lang === 'de'
+                    ? 'Dynamisch für 3–7 Spieler · inkl. 2 Mittelkarten'
+                    : 'Dynamic for 3–7 players · incl. 2 center cards'}
+                </p>
+              ) : (
+                <p className="mt-3 text-base font-medium tabular-nums text-[#B6C0D2] sm:text-lg">
+                  <strong className="font-display text-[#D6B26E]">{deck.totalCards}</strong>{' '}
+                  {copy.cardsTotalLabel}
+                  <span className="mx-2 text-[#9AA6BC]/40" aria-hidden="true">·</span>
+                  <strong className="font-display text-[#F3EFE6]">{deck.playerCount}</strong>{' '}
+                  {copy.cardsPlayersLabel}
+                  <span className="mx-2 text-[#9AA6BC]/40" aria-hidden="true">·</span>
+                  <strong className="font-display text-[#F3EFE6]">{deck.centerCards}</strong>{' '}
+                  {copy.cardsCenterLabel}
+                </p>
+              )}
 
               <div className="mt-6 divide-y divide-[#E5D6B3]/14">
                 {ROLE_ORDER.map((roleId) => {
                   const role = ROLES[roleId];
                   const count = deck.counts[roleId];
+                  const displayCount =
+                    playMode === 'DIGITAL' && roleId === 'villager'
+                      ? lang === 'de'
+                        ? 'Rest'
+                        : 'Rest'
+                      : `${count}×`;
                   return (
                     <button
                       key={roleId}
@@ -297,7 +279,7 @@ export function SetupFlow({
                         {role.name[lang]}
                       </span>
                       <span className="font-display text-3xl font-bold tabular-nums text-[#D6B26E]">
-                        {count}×
+                        {displayCount}
                       </span>
                     </button>
                   );
@@ -311,8 +293,8 @@ export function SetupFlow({
                   </p>
                   <p className="mt-1.5">
                     {lang === 'de'
-                      ? 'Spieler scannen im nächsten Schritt den QR-Code. Rollen werden automatisch zugelost, Zauberer & Phantomdieb handeln auf dem Handy, abgestimmt wird ebenfalls mobil.'
-                      : 'Players scan the QR code on the next screen. Roles are dealt automatically, Sorcerer & Phantom Thief act on their phones, and voting happens on mobile.'}
+                      ? 'Spieler scannen im nächsten Schritt den QR-Code. Rollen werden automatisch zugelost, Zauberer & Phantomdieb handeln auf dem Handy, abgestimmt wird mobil und am Ende wird die Runde automatisch ausgewertet.'
+                      : 'Players scan the QR code on the next screen. Roles are dealt automatically, Sorcerer & Phantom Thief act on their phones, voting happens on mobile, and the round is evaluated automatically.'}
                   </p>
                 </div>
               )}
@@ -349,6 +331,7 @@ export function SetupFlow({
     const joinedCount = digitalPlayers.length;
     const readyCount = digitalPlayers.filter((p) => p.ready).length;
     const canDeal = joinedCount >= 2 && !digitalBusy;
+    const liveDigitalDeck = getDeckComposition(Math.min(7, Math.max(2, joinedCount)));
 
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
@@ -365,9 +348,13 @@ export function SetupFlow({
           <span className="inline-flex items-center gap-2 font-display text-base font-bold text-[#D6B26E] sm:text-xl">
             <Smartphone className="h-5 w-5" aria-hidden="true" />
             <span>
-              {lang === 'de'
-                ? `Digitalmodus · ${joinedCount}/${playerCount} verbunden`
-                : `Digital Mode · ${joinedCount}/${playerCount} joined`}
+              {joinedCount >= 7
+                ? lang === 'de'
+                  ? 'Lobby voll · 7/7 verbunden'
+                  : 'Lobby Full · 7/7 joined'
+                : lang === 'de'
+                ? `Digitalmodus · ${joinedCount} verbunden (max. 7)`
+                : `Digital Mode · ${joinedCount} joined (max 7)`}
             </span>
           </span>
         </div>
@@ -464,8 +451,8 @@ export function SetupFlow({
                     <Users className="h-4 w-4" aria-hidden="true" />
                     <span>
                       {lang === 'de'
-                        ? `Verbundene Spieler (${joinedCount} / ${playerCount})`
-                        : `Connected Players (${joinedCount} / ${playerCount})`}
+                        ? `Verbundene Spieler (${joinedCount} · max. 7)`
+                        : `Connected Players (${joinedCount} · max 7)`}
                     </span>
                   </span>
                   {digitalDealt && (
@@ -506,6 +493,46 @@ export function SetupFlow({
                     ))}
                   </div>
                 )}
+
+                {joinedCount === 2 && (
+                  <div
+                    role="alert"
+                    className="mt-4 flex items-start gap-2.5 border-2 border-[#D97706] bg-[#D97706]/15 px-4 py-2.5 text-sm font-semibold text-[#FCD34D]"
+                  >
+                    <AlertTriangle
+                      className="mt-0.5 h-5 w-5 shrink-0 text-[#F59E0B]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {lang === 'de'
+                        ? 'Hinweis: 2 Spieler sind nur für Testzwecke gedacht. Für eine reguläre Runde werden mindestens 3 Spieler empfohlen.'
+                        : 'Note: 2 players are for testing only. At least 3 players are recommended for a regular round.'}
+                    </span>
+                  </div>
+                )}
+
+                {joinedCount >= 2 && (
+                  <div className="mt-4 border-t border-[#E5D6B3]/16 pt-3.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#9AA6BC]">
+                      {lang === 'de'
+                        ? `Kartenset für ${joinedCount} Spieler (${liveDigitalDeck.totalCards} Karten inkl. 2 Mitte)`
+                        : `Deck for ${joinedCount} players (${liveDigitalDeck.totalCards} cards incl. 2 center)`}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {ROLE_ORDER.map((roleId) => (
+                        <span
+                          key={roleId}
+                          className="inline-flex items-center gap-1.5 border border-[#D6B26E]/35 bg-[#121928] px-2.5 py-1 text-xs font-bold text-[#F3EFE6]"
+                        >
+                          <span>{ROLES[roleId].name[lang]}</span>
+                          <span className="font-display tabular-nums text-[#D6B26E]">
+                            {liveDigitalDeck.counts[roleId]}×
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {digitalError && (
@@ -524,17 +551,21 @@ export function SetupFlow({
                     audioEngine.unlock();
                     onDealDigitalRoles?.();
                   }}
-                  className="pixel-btn pixel-btn-primary inline-flex min-h-[72px] w-full items-center justify-center gap-3 px-8 py-4 font-display text-2xl font-bold whitespace-nowrap disabled:opacity-50"
+                  className="pixel-btn pixel-btn-primary inline-flex min-h-[72px] w-full items-center justify-center gap-3 px-8 py-4 font-display text-xl font-bold whitespace-nowrap disabled:opacity-50 sm:text-2xl"
                 >
-                  <Shuffle className="h-7 w-7" aria-hidden="true" />
+                  <Shuffle className="h-7 w-7 shrink-0" aria-hidden="true" />
                   <span>
                     {digitalBusy
                       ? lang === 'de'
                         ? 'Lose Rollen aus…'
                         : 'Dealing roles…'
+                      : joinedCount < 2
+                      ? lang === 'de'
+                        ? 'Warte auf Spieler in der Lobby…'
+                        : 'Waiting for players in lobby…'
                       : lang === 'de'
-                      ? `Rollen automatisch auslosen (${joinedCount} Spieler)`
-                      : `Auto-Deal Roles (${joinedCount} Players)`}
+                      ? `Alle bereit — mit ${joinedCount} Spielern bestätigen & auslosen`
+                      : `Everyone Ready — Confirm & Deal (${joinedCount} Players)`}
                   </span>
                 </button>
               ) : (

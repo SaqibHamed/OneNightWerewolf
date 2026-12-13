@@ -75,6 +75,7 @@ class AudioEngine {
 
   public unlock(): void {
     this.ensureContext();
+    this.initSpeechVoices();
     [
       this.ensureRoosterAudio(),
       this.ensureGnosiaBellAudio(),
@@ -350,8 +351,179 @@ class AudioEngine {
   }
 
   private speechStartTimer: number | null = null;
+  private speechGeneration = 0;
+  private activeUtterance: SpeechSynthesisUtterance | null = null;
+  private lockedVoiceUriByLang: Partial<Record<Language, string>> = {};
+  private voicesListenerBound = false;
+
+  constructor() {
+    this.initSpeechVoices();
+  }
+
+  private initSpeechVoices(): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      // Trigger initial async voice enumeration on Chrome/Edge/Safari
+      const initialVoices = window.speechSynthesis.getVoices();
+      if (initialVoices.length > 0) {
+        this.resolveLockedVoice('de', initialVoices);
+        this.resolveLockedVoice('en', initialVoices);
+      }
+      if (!this.voicesListenerBound) {
+        this.voicesListenerBound = true;
+        const handleVoicesChanged = () => {
+          try {
+            const loaded = window.speechSynthesis.getVoices();
+            if (loaded.length > 0) {
+              if (!this.lockedVoiceUriByLang.de) {
+                this.resolveLockedVoice('de', loaded);
+              }
+              if (!this.lockedVoiceUriByLang.en) {
+                this.resolveLockedVoice('en', loaded);
+              }
+            }
+          } catch {
+            // Ignore browser voiceschanged quirks
+          }
+        };
+        if (typeof window.speechSynthesis.addEventListener === 'function') {
+          window.speechSynthesis.addEventListener('voiceschanged', handleVoicesChanged);
+        } else {
+          window.speechSynthesis.onvoiceschanged = handleVoicesChanged;
+        }
+      }
+    } catch {
+      // Ignore speechSynthesis initialization errors
+    }
+  }
+
+  private normalizeVoiceLang(rawLang: string | undefined): string {
+    return (rawLang || '').trim().toLowerCase().replace(/_/g, '-');
+  }
+
+  private resolveLockedVoice(
+    lang: Language,
+    voices: SpeechSynthesisVoice[]
+  ): SpeechSynthesisVoice | null {
+    if (!voices.length) return null;
+
+    // 1. Reuse the already-locked speaker for this language so every beat uses the exact same voice
+    const lockedUri = this.lockedVoiceUriByLang[lang];
+    if (lockedUri) {
+      const existing = voices.find((v) => v.voiceURI === lockedUri);
+      if (existing) {
+        const existingLang = this.normalizeVoiceLang(existing.lang);
+        if (existingLang === lang || existingLang.startsWith(`${lang}-`)) {
+          return existing;
+        }
+      }
+    }
+
+    // 2. Strictly filter to voices that match the requested language (never cross DE <-> EN)
+    const langMatches = voices.filter((v) => {
+      const norm = this.normalizeVoiceLang(v.lang);
+      return norm === lang || norm.startsWith(`${lang}-`);
+    });
+    if (langMatches.length === 0) return null;
+
+    const noveltyPattern =
+      /albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|good news|grandma|grandpa|jester|junior|kathy|organ|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox/i;
+    const nonNovelty = langMatches.filter((v) => !noveltyPattern.test(v.name));
+    const candidates = nonNovelty.length > 0 ? nonNovelty : langMatches;
+
+    const preferredNames =
+      lang === 'de'
+        ? /katja|anna|petra|helena|markus|hedda|stefan|amala|conrad|vicki|google deutsch/i
+        : /samantha|aria|jenny|zira|guy|daniel|karen|alex|david|google us english|google uk english/i;
+
+    const scoreVoice = (v: SpeechSynthesisVoice): number => {
+      const norm = this.normalizeVoiceLang(v.lang);
+      let score = 0;
+
+      // Prefer exact primary locale
+      if (lang === 'de') {
+        if (norm === 'de-de') score += 40;
+        else if (norm.startsWith('de-')) score += 15;
+      } else {
+        if (norm === 'en-us' || norm === 'en-gb') score += 40;
+        else if (norm.startsWith('en-')) score += 15;
+      }
+
+      // Prefer reliable local/offline voices so Chrome never swaps speakers mid-intro
+      if (v.localService) score += 30;
+      if (preferredNames.test(v.name)) score += 25;
+      if (v.default) score += 10;
+
+      // Avoid multilingual auto-switching voices & espeak when a dedicated native voice exists
+      if (/multilingual/i.test(v.name)) score -= 20;
+      if (/espeak/i.test(v.name)) score -= 25;
+
+      return score;
+    };
+
+    const sorted = [...candidates].sort((a, b) => {
+      const diff = scoreVoice(b) - scoreVoice(a);
+      if (diff !== 0) return diff;
+      return a.voiceURI.localeCompare(b.voiceURI);
+    });
+
+    const chosen = sorted[0] ?? null;
+    if (chosen) {
+      this.lockedVoiceUriByLang[lang] = chosen.voiceURI;
+    }
+    return chosen;
+  }
+
+  private waitForVoices(maxWaitMs = 450): Promise<SpeechSynthesisVoice[]> {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return Promise.resolve([]);
+    }
+    const immediate = window.speechSynthesis.getVoices();
+    if (immediate.length > 0) {
+      return Promise.resolve(immediate);
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let pollId: number | null = null;
+      let timeoutId: number | null = null;
+
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (pollId !== null) window.clearInterval(pollId);
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+        if (typeof window.speechSynthesis.removeEventListener === 'function') {
+          window.speechSynthesis.removeEventListener('voiceschanged', onChanged);
+        }
+        try {
+          resolve(window.speechSynthesis.getVoices());
+        } catch {
+          resolve([]);
+        }
+      };
+
+      const onChanged = () => {
+        try {
+          if (window.speechSynthesis.getVoices().length > 0) {
+            finish();
+          }
+        } catch {
+          finish();
+        }
+      };
+
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', onChanged);
+      }
+      pollId = window.setInterval(onChanged, 50);
+      timeoutId = window.setTimeout(finish, maxWaitMs);
+    });
+  }
 
   public stopSpeech(): void {
+    this.speechGeneration += 1;
+    this.activeUtterance = null;
     if (this.speechStartTimer !== null) {
       window.clearTimeout(this.speechStartTimer);
       this.speechStartTimer = null;
@@ -377,56 +549,76 @@ class AudioEngine {
     options?: { rate?: number; pitch?: number }
   ): void {
     this.stopSpeech();
+    const generation = this.speechGeneration;
 
     if (!text.trim() || !soundEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       if (onComplete) {
         this.speechFallbackTimer = window.setTimeout(() => {
           this.speechFallbackTimer = null;
-          onComplete();
+          if (this.speechGeneration === generation) {
+            onComplete();
+          }
         }, 350);
       }
       return;
     }
 
+    this.initSpeechVoices();
+
     this.speechStartTimer = window.setTimeout(() => {
       this.speechStartTimer = null;
-      try {
-        const utterance = new SpeechSynthesisUtterance(text);
-        const targetLang = lang === 'de' ? 'de-DE' : 'en-US';
-        utterance.lang = targetLang;
-        utterance.rate = options?.rate ?? (lang === 'de' ? 0.96 : 0.95);
-        utterance.pitch = options?.pitch ?? 0.94;
+      if (this.speechGeneration !== generation) return;
 
-        const voices = window.speechSynthesis.getVoices();
-        const matchingVoice =
-          voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ||
-          voices.find((v) => v.lang.toLowerCase().startsWith(lang));
-        if (matchingVoice) {
-          utterance.voice = matchingVoice;
-        }
+      this.waitForVoices(450).then((voices) => {
+        if (this.speechGeneration !== generation) return;
+        try {
+          const utterance = new SpeechSynthesisUtterance(text);
+          const fallbackLang = lang === 'de' ? 'de-DE' : 'en-US';
+          const matchingVoice = this.resolveLockedVoice(lang, voices);
 
-        let finished = false;
-        const done = () => {
-          if (finished) return;
-          finished = true;
-          if (this.speechFallbackTimer !== null) {
-            window.clearTimeout(this.speechFallbackTimer);
-            this.speechFallbackTimer = null;
+          if (matchingVoice) {
+            utterance.voice = matchingVoice;
+            utterance.lang = matchingVoice.lang.replace(/_/g, '-') || fallbackLang;
+          } else {
+            utterance.lang = fallbackLang;
           }
-          onComplete?.();
-        };
 
-        utterance.onend = done;
-        utterance.onerror = done;
+          utterance.rate = options?.rate ?? (lang === 'de' ? 0.96 : 0.95);
+          utterance.pitch = options?.pitch ?? 1.0;
 
-        // Safety fallback in case a browser never fires onend
-        const estimatedMs = Math.max(3000, Math.min(16000, text.length * 95));
-        this.speechFallbackTimer = window.setTimeout(done, estimatedMs);
+          let finished = false;
+          const done = () => {
+            if (finished) return;
+            finished = true;
+            if (this.activeUtterance === utterance) {
+              this.activeUtterance = null;
+            }
+            if (this.speechFallbackTimer !== null) {
+              window.clearTimeout(this.speechFallbackTimer);
+              this.speechFallbackTimer = null;
+            }
+            if (this.speechGeneration === generation) {
+              onComplete?.();
+            }
+          };
 
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        onComplete?.();
-      }
+          utterance.onend = done;
+          utterance.onerror = done;
+
+          // Keep a strong reference while speaking to prevent Chrome GC from dropping onend
+          this.activeUtterance = utterance;
+
+          // Safety fallback in case a browser never fires onend
+          const estimatedMs = Math.max(4500, Math.min(26000, text.length * 120));
+          this.speechFallbackTimer = window.setTimeout(done, estimatedMs);
+
+          window.speechSynthesis.speak(utterance);
+        } catch {
+          if (this.speechGeneration === generation) {
+            onComplete?.();
+          }
+        }
+      });
     }, 60);
   }
 }

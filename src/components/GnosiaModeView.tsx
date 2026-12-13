@@ -74,6 +74,41 @@ import { QrZoomModal } from './QrZoomModal';
 import { RoleCardArt } from './RoleCardArt';
 
 const GNOSIA_LOGO_SRC = '/images/gnosia-logo.png?v=2';
+const GNOSIA_VOTING_BG_SRC = '/assets/aistudio/grafik_60b0afad.png';
+const GNOSIA_PHASE_BG_SRC = '/assets/aistudio/grafik_758696eb.png';
+const GNOSIA_SPECIAL_PHASE_BG_SRC = '/assets/aistudio/grafik_5c451dae.png';
+const GNOSIA_DOCTOR_PHASE_BG_SRC = '/assets/aistudio/grafik_bee87d96.png';
+
+function GnosiaSceneBackdrop({
+  src,
+  tone = 'voting',
+  invert = false,
+}: {
+  src: string;
+  tone?: 'voting' | 'night' | 'gnosia';
+  invert?: boolean;
+}) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <img
+        src={src}
+        alt=""
+        className={`h-full w-full scale-[1.01] object-cover object-center ${
+          invert ? 'invert' : ''
+        }`}
+      />
+      <div
+        className={
+          tone === 'gnosia'
+            ? 'absolute inset-0 bg-gradient-to-b from-[#1A0410]/45 via-[#120414]/25 to-[#1A0410]/52'
+            : tone === 'night'
+            ? 'absolute inset-0 bg-gradient-to-b from-[#040B16]/58 via-[#07162A]/38 to-[#040B16]/64'
+            : 'absolute inset-0 bg-gradient-to-b from-[#07182B]/38 via-[#0B253E]/22 to-[#061322]/46'
+        }
+      />
+    </div>
+  );
+}
 
 interface GnosiaModeViewProps {
   lang: Language;
@@ -156,7 +191,7 @@ function getLeviLoreBeats(lang: Language, gnosiaAmount: number): LeviLoreBeat[] 
         title: 'NOTFALLPROTOKOLL — SCHIFFS-KI LeVi',
         body: 'Ihr treibt an Bord eines Raumschiffs im tiefen All. Plötzlich unterbricht die Schiffs-KI LeVi alle Systeme und ruft den Notstand wegen der Gnosia-Seuche aus.',
         voice:
-          'Achtung Crew. Hier spricht die Schiffs-K.I. Levi. Notfallprotokoll aktiviert. An Bord dieses treibenden Raumschiffs wurde die Gnosia-Seuche registriert.',
+          'Achtung Besatzung. Hier spricht die Schiffs-KI Levi. Notfallprotokoll aktiviert. An Bord dieses treibenden Raumschiffs wurde die Gnosia-Seuche registriert.',
         accent: 'crimson',
       },
       {
@@ -169,30 +204,30 @@ function getLeviLoreBeats(lang: Language, gnosiaAmount: number): LeviLoreBeat[] 
             : `${safeCount} GNOSIA AN BORD DES RAUMSCHIFFS`,
         body:
           safeCount === 1
-            ? 'Ein Crewmitglied ist mit der Gnosia-Entität infiziert. Sie ahmt Menschen perfekt nach — und eliminiert jede Nacht jemanden im Schutz der Dunkelheit.'
-            : `${safeCount} Crewmitglieder sind mit der Gnosia-Entität infiziert. Sie ahmen Menschen perfekt nach — und eliminieren jede Nacht ein Opfer im Schutz der Dunkelheit.`,
+            ? 'Ein Besatzungsmitglied ist mit der Gnosia-Entität infiziert. Sie ahmt Menschen perfekt nach — und eliminiert jede Nacht jemanden im Schutz der Dunkelheit.'
+            : `${safeCount} Besatzungsmitglieder sind mit der Gnosia-Entität infiziert. Sie ahmen Menschen perfekt nach — und eliminieren jede Nacht ein Opfer im Schutz der Dunkelheit.`,
         voice:
           safeCount === 1
-            ? 'Bioscan abgeschlossen. Es befindet sich ein Gnosia an Bord dieses Raumschiffs. Die Gnosia-Entität ahmt Menschen nach und eliminiert sie bei Nacht.'
-            : `Bioscan abgeschlossen. Es befinden sich ${safeCount} Gnosia an Bord dieses Raumschiffs. Die infizierten Crewmitglieder ahmen Menschen nach und eliminieren sie bei Nacht.`,
+            ? 'Lebenszeichen-Prüfung abgeschlossen. Es befindet sich ein Gnosia an Bord dieses Raumschiffs. Die Gnosia-Entität ahmt Menschen perfekt nach und eliminiert sie bei Nacht.'
+            : `Lebenszeichen-Prüfung abgeschlossen. Es befinden sich ${safeCount} Gnosia an Bord dieses Raumschiffs. Die infizierten Besatzungsmitglieder ahmen Menschen perfekt nach und eliminieren sie bei Nacht.`,
         accent: 'crimson',
       },
       {
         id: 'PROTOCOL',
         code: 'ÜBERTRAGUNG 03 // KÄLTESCHLAF-ABKOMMEN',
         title: 'SELBSTZERSTÖRUNG AUSGESETZT',
-        body: 'Um den Ausbruch einzudämmen, droht KI LeVi mit dem Selbstzerstörungsprotokoll. Stattdessen einigt sich die Crew: Jeden Tag debattiert ihr gemeinsam und schickt eine Person per Abstimmung in den Kälteschlaf.',
+        body: 'Um den Ausbruch einzudämmen, droht KI LeVi mit dem Selbstzerstörungsprotokoll. Stattdessen einigt sich die Besatzung: Jeden Tag debattiert ihr gemeinsam und schickt eine Person per Abstimmung in den Kälteschlaf.',
         voice:
-          'Um den Ausbruch einzudämmen, stünde das Selbstzerstörungsprotokoll bereit. Statt das Schiff zu vernichten, einigt sich die Crew: Jeden Tag debattiert ihr und stimmt eine Person in den Kälteschlaf.',
+          'Um den Ausbruch einzudämmen, stünde das Selbstzerstörungsprotokoll bereit. Statt das Schiff zu vernichten, einigt sich die Besatzung: Jeden Tag beratet ihr gemeinsam und schickt eine Person per Abstimmung in den Kälteschlaf.',
         accent: 'cyan',
       },
       {
         id: 'READY',
         code: 'ÜBERTRAGUNG 04 // ISOLATION AKTIV',
         title: 'NACHT 0 STEHT BEVOR',
-        body: 'Hört genau hin und prüft jede Aussage: Nur Gnosia und AC-Anhänger dürfen lügen — alle Crew-Rollen sagen die Wahrheit. Macht euch bereit, die Lichter an Bord erlöschen gleich.',
+        body: 'Hört genau hin und prüft jede Aussage: Nur Gnosia und AC-Anhänger dürfen lügen — alle Besatzungsrollen sagen die Wahrheit. Macht euch bereit, die Lichter an Bord erlöschen gleich.',
         voice:
-          'Isolationsprotokoll aktiv. Denkt daran: Nur Gnosia und AC-Anhänger dürfen lügen. Macht euch bereit. Nacht Null beginnt jetzt.',
+          'Isolationsprotokoll aktiv. Denkt daran: Nur Gnosia und A-C-Anhänger dürfen lügen. Macht euch bereit. Nacht Null beginnt jetzt.',
         accent: 'cyan',
       },
     ];
@@ -424,12 +459,14 @@ export function GnosiaModeView({
   playModeRef.current = playMode;
   const screenRef = useRef<GnosiaScreen>(screen);
   screenRef.current = screen;
+  const digitalRolesRef = useRef<Record<number, GnosiaCardSelection>>({});
 
   const hasKnownQrRoles =
-    (voteMode === 'QR_PHONE' || playMode === 'DIGITAL') &&
-    roomPlayers.length > 0 &&
-    (roomPlayers.filter((rp) => rp.cardRole !== 'NONE').length >= players.length ||
-      roomPlayers.filter((rp) => rp.cardRole === 'werewolf').length >= activeGnosiaCount);
+    (playMode === 'DIGITAL' && players.length > 0) ||
+    (voteMode === 'QR_PHONE' &&
+      roomPlayers.length > 0 &&
+      (roomPlayers.filter((rp) => rp.cardRole !== 'NONE').length >= players.length ||
+        roomPlayers.filter((rp) => rp.cardRole === 'werewolf').length >= activeGnosiaCount));
 
   const evaluateQrAutoOutcome = useCallback(
     (
@@ -441,22 +478,35 @@ export function GnosiaModeView({
       winner: GnosiaWinner | null;
       reason: GnosiaWinReason | null;
     } => {
-      if ((voteMode !== 'QR_PHONE' && playMode !== 'DIGITAL') || connected.length === 0) {
+      const resolveRole = (slotId: number): GnosiaCardSelection => {
+        const remoteRole = connected.find((rp) => rp.slotId === slotId)?.cardRole;
+        if (remoteRole && remoteRole !== 'NONE') return remoteRole;
+        return digitalRolesRef.current[slotId] ?? 'NONE';
+      };
+
+      const hasLocalDigitalRoles =
+        playMode === 'DIGITAL' && Object.keys(digitalRolesRef.current).length > 0;
+
+      if (
+        (voteMode !== 'QR_PHONE' && playMode !== 'DIGITAL') ||
+        (connected.length === 0 && !hasLocalDigitalRoles)
+      ) {
         return { rolesKnown: false, winner: null, reason: null };
       }
-      const registeredCount = connected.filter((rp) => rp.cardRole !== 'NONE').length;
-      const registeredWerewolves = connected.filter((rp) => rp.cardRole === 'werewolf').length;
+
+      const registeredCount = nextPlayers.filter((p) => resolveRole(p.id) !== 'NONE').length;
+      const registeredWerewolves = nextPlayers.filter((p) => resolveRole(p.id) === 'werewolf').length;
       const rolesKnown =
-        registeredCount >= nextPlayers.length || registeredWerewolves >= activeGnosiaCount;
+        hasLocalDigitalRoles ||
+        registeredCount >= nextPlayers.length ||
+        registeredWerewolves >= activeGnosiaCount;
 
       if (!rolesKnown) {
         return { rolesKnown: false, winner: null, reason: null };
       }
 
       const alive = nextPlayers.filter((p) => p.status === 'ALIVE');
-      const aliveGnosia = alive.filter(
-        (p) => connected.find((rp) => rp.slotId === p.id)?.cardRole === 'werewolf'
-      ).length;
+      const aliveGnosia = alive.filter((p) => resolveRole(p.id) === 'werewolf').length;
       const aliveNonGnosia = alive.length - aliveGnosia;
 
       if (aliveGnosia === 0) {
@@ -917,9 +967,15 @@ export function GnosiaModeView({
           ...Array<GnosiaCardSelection>(effectiveDeck.crewCount).fill('villager'),
         ];
         const shuffled = shuffleList(rolePool);
+        const localRoleMap: Record<number, GnosiaCardSelection> = {};
         joinedSorted.forEach((rp, idx) => {
-          digitalAssignments.set(rp.slotId, shuffled[idx] ?? 'villager');
+          const role = shuffled[idx] ?? 'villager';
+          digitalAssignments.set(rp.slotId, role);
+          localRoleMap[rp.slotId] = role;
         });
+        digitalRolesRef.current = localRoleMap;
+      } else {
+        digitalRolesRef.current = {};
       }
 
       updateGnosiaRoom(roomId, {
@@ -1053,10 +1109,7 @@ export function GnosiaModeView({
     loreCueTimerRef.current = window.setTimeout(() => {
       loreCueTimerRef.current = null;
       if (soundEnabledRef.current) {
-        audioEngine.speak(beat.voice, lang, true, advanceToNext, {
-          rate: lang === 'de' ? 0.94 : 0.93,
-          pitch: 1.04,
-        });
+        audioEngine.speak(beat.voice, lang, true, advanceToNext);
       } else {
         // Muted fallback: comfortable reading time per beat
         loreAdvanceTimerRef.current = window.setTimeout(() => {
@@ -1092,6 +1145,7 @@ export function GnosiaModeView({
     setLobbyFullCountdown(null);
     setLobbyAutoStartCancelled(false);
     lobbyAutoStartFiredRef.current = false;
+    digitalRolesRef.current = {};
     if (roomId && roomPlayers.length > 0) {
       // Reset connected phones to Lobby so players pick their newly dealt physical cards or join freely in Digital Mode
       setWinReason('MANUAL');
@@ -1206,7 +1260,7 @@ export function GnosiaModeView({
         DOCTOR: lang === 'de' ? 'Doktor, schließe deine Augen.' : 'Doctor, close your eyes.',
         PHANTOM_THIEF: isDigital
           ? lang === 'de'
-            ? 'Schutzengel und AC-Anhänger, schließt eure Augen.'
+            ? 'Schutzengel und A-C-Anhänger, schließt eure Augen.'
             : 'Guardian Angel and AC Follower, close your eyes.'
           : lang === 'de'
           ? 'Phantomdieb, schließe deine Augen.'
@@ -1256,7 +1310,7 @@ export function GnosiaModeView({
       PHANTOM_THIEF: isDigital
         ? cycle === 0
           ? lang === 'de'
-            ? 'Schutzengel und AC-Anhänger, prüft eure Rolle auf dem Handy.'
+            ? 'Schutzengel und A-C-Anhänger, prüft eure Rolle auf dem Handy.'
             : 'Guardian Angel and AC Follower, check your roles on your phones.'
           : lang === 'de'
           ? 'Schutzengel, öffne deine Augen und wähle deinen Schutz auf dem Handy.'
@@ -1469,7 +1523,44 @@ export function GnosiaModeView({
               : `Night ${cycle}: Nobody eliminated`,
         },
       ]);
-      const shouldAutoEndQuiet = playersRef.current.length > 1 && remainingAlive <= 1;
+      const quietAutoOutcome = evaluateQrAutoOutcome(
+        playersRef.current,
+        roomPlayersRef.current,
+        false
+      );
+      if (quietAutoOutcome.rolesKnown && quietAutoOutcome.winner) {
+        setWinner(quietAutoOutcome.winner);
+        setWinReason(quietAutoOutcome.reason ?? 'GNOSIA_MAJORITY');
+        if (roomIdRef.current) {
+          updateGnosiaRoom(roomIdRef.current, {
+            phase: 'SUMMARY',
+            nightStep: 'NONE',
+            cycle: cycle + 1,
+            lastMorningEliminated: '',
+            winner: quietAutoOutcome.winner,
+          }).catch(() => {});
+        }
+        audioEngine.playGnosiaAuswertung(soundEnabledRef.current);
+        setCycle((prev) => prev + 1);
+        setScreen('SUMMARY');
+        window.setTimeout(() => {
+          audioEngine.speak(
+            quietAutoOutcome.winner === 'CREW'
+              ? lang === 'de'
+                ? 'Alle Gnosia sind besiegt — die Crew gewinnt!'
+                : 'All Gnosia are defeated — Crew wins!'
+              : lang === 'de'
+              ? 'Die Gnosia sind in der Überzahl — Gnosia gewinnen!'
+              : 'Gnosia hold majority — Gnosia win!',
+            lang,
+            soundEnabledRef.current
+          );
+        }, 1200);
+        return;
+      }
+
+      const shouldAutoEndQuiet =
+        !quietAutoOutcome.rolesKnown && playersRef.current.length > 1 && remainingAlive <= 1;
       if (roomIdRef.current) {
         updateGnosiaRoom(roomIdRef.current, {
           phase: shouldAutoEndQuiet ? 'OUTCOME' : 'MORNING',
@@ -1478,14 +1569,16 @@ export function GnosiaModeView({
           lastMorningEliminated: '',
         }).catch(() => {});
       }
+      if (shouldAutoEndQuiet) {
+        setCycle((prev) => prev + 1);
+        setScreen('OUTCOME');
+        return;
+      }
     }
 
-    const shouldAutoEndFinal = playersRef.current.length > 1 && remainingAlive <= 1;
-    if (!shouldAutoEndFinal) {
-      audioEngine.playGnosiaBell(soundEnabledRef.current);
-    }
+    audioEngine.playGnosiaBell(soundEnabledRef.current);
     setCycle((prev) => prev + 1);
-    setScreen(shouldAutoEndFinal ? 'OUTCOME' : 'MORNING');
+    setScreen('MORNING');
   }, [screen, nightState.completed, cycle, secretPhantomRole, lang, clearNightVoiceTimer, evaluateQrAutoOutcome]);
 
   // Play Gnosia Auswertung SFX & sync room when entering Conclusion / Auswertung screen
@@ -2220,7 +2313,13 @@ export function GnosiaModeView({
             )}
 
             {/* Row 1 (Digital) / Row 2 (Physical): Anzahl Gnosia & Diskussionszeit */}
-            <div className="grid gap-4 border-t-2 border-[#E5D6B3]/16 pt-3.5 sm:grid-cols-2">
+            <div
+              className={
+                playMode === 'DIGITAL'
+                  ? 'flex flex-col gap-4 border-t-2 border-[#E5D6B3]/16 pt-3.5'
+                  : 'grid gap-4 border-t-2 border-[#E5D6B3]/16 pt-3.5 sm:grid-cols-2'
+              }
+            >
               <div>
                 <h2 className="font-display text-lg font-bold text-[#F3EFE6] sm:text-xl">
                   {copy.setupGnosiaCount}
@@ -2251,7 +2350,7 @@ export function GnosiaModeView({
                 </div>
               </div>
 
-              <div>
+              <div className={playMode === 'DIGITAL' ? 'border-t-2 border-[#E5D6B3]/16 pt-3.5' : ''}>
                 <h2 className="font-display text-lg font-bold text-[#F3EFE6] sm:text-xl">
                   {copy.setupDiscussionTime}
                 </h2>
@@ -3044,7 +3143,7 @@ export function GnosiaModeView({
                     isCrimson ? 'text-[#FDA4AF]' : 'text-[#7DD3FC]'
                   }`}
                 >
-                  AI-SYSTEM: LeVi // {beat.code}
+                  {lang === 'de' ? 'KI-SYSTEM: LeVi' : 'AI-SYSTEM: LeVi'} // {beat.code}
                 </span>
               </div>
 
@@ -3052,7 +3151,7 @@ export function GnosiaModeView({
                 {soundEnabled && (
                   <span className="inline-flex items-center gap-1.5 border border-[#38BDF8]/40 bg-[#0C213D] px-2.5 py-1 text-[#7DD3FC]">
                     <Volume2 className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-                    <span>VOICE</span>
+                    <span>{lang === 'de' ? 'STIMME' : 'VOICE'}</span>
                   </span>
                 )}
                 <span className="border border-white/20 px-2.5 py-1 tabular-nums text-white">
@@ -3303,7 +3402,17 @@ export function GnosiaModeView({
       : 'Phantom Thief';
 
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+      <>
+        {isGnosiaActive && (
+          <GnosiaSceneBackdrop src={GNOSIA_PHASE_BG_SRC} tone="gnosia" invert />
+        )}
+        {(isPhantomActive || isEngineerActive) && (
+          <GnosiaSceneBackdrop src={GNOSIA_SPECIAL_PHASE_BG_SRC} tone="night" />
+        )}
+        {isDoctorActive && (
+          <GnosiaSceneBackdrop src={GNOSIA_DOCTOR_PHASE_BG_SRC} tone="night" />
+        )}
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div
           className={`${boxAccent} grid items-center gap-8 p-7 sm:p-10 md:grid-cols-12 lg:gap-12 lg:p-12`}
         >
@@ -3647,6 +3756,7 @@ export function GnosiaModeView({
           </div>
         </div>
       </main>
+      </>
     );
   }
 
@@ -3764,7 +3874,9 @@ export function GnosiaModeView({
     const ringColor = isUrgent ? '#C93B34' : '#38BDF8';
 
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+      <>
+        <GnosiaSceneBackdrop src={GNOSIA_VOTING_BG_SRC} tone="voting" />
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div
           className={`pixel-box ${
             isUrgent ? 'pixel-box-crimson' : 'pixel-box-blue'
@@ -3930,6 +4042,7 @@ export function GnosiaModeView({
           </div>
         </div>
       </main>
+      </>
     );
   }
 
@@ -3998,7 +4111,9 @@ export function GnosiaModeView({
     };
 
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+      <>
+        <GnosiaSceneBackdrop src={GNOSIA_VOTING_BG_SRC} tone="voting" />
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div className="pixel-box pixel-box-blue p-8 text-center sm:p-12">
           <div className="flex flex-wrap items-center justify-center gap-3">
             <span className="font-display text-lg font-bold text-[#0284C7] sm:text-xl">
@@ -4091,6 +4206,7 @@ export function GnosiaModeView({
           )}
         </div>
       </main>
+      </>
     );
   }
 
@@ -4099,7 +4215,9 @@ export function GnosiaModeView({
     const votedSlotIds = new Set(phoneVotes.map((v) => v.voterSlotId));
 
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+      <>
+        <GnosiaSceneBackdrop src={GNOSIA_VOTING_BG_SRC} tone="voting" />
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div className="pixel-box pixel-box-blue p-8 text-center sm:p-12">
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Smartphone className="h-7 w-7 text-[#0284C7]" aria-hidden="true" />
@@ -4176,6 +4294,7 @@ export function GnosiaModeView({
           </div>
         </div>
       </main>
+      </>
     );
   }
 
@@ -4196,7 +4315,9 @@ export function GnosiaModeView({
     const totalCast = rankedCandidates.reduce((sum, entry) => sum + entry.votes, 0);
 
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+      <>
+        <GnosiaSceneBackdrop src={GNOSIA_VOTING_BG_SRC} tone="voting" />
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1200px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div
           className={`pixel-box ${
             hasClearWinner ? 'pixel-box-crimson' : 'pixel-box-blue'
@@ -4345,13 +4466,16 @@ export function GnosiaModeView({
           </div>
         </div>
       </main>
+      </>
     );
   }
 
   // ==================== SCREEN 6: COLD SLEEP SELECTION ====================
   if (screen === 'COLD_SLEEP_SELECT') {
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1280px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
+      <>
+        <GnosiaSceneBackdrop src={GNOSIA_VOTING_BG_SRC} tone="voting" />
+        <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1280px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div className="pixel-box pixel-box-blue p-8 text-center sm:p-12">
           <Snowflake className="mx-auto h-14 w-14 text-[#38BDF8]" aria-hidden="true" />
           <h1 className="mt-4 font-display text-3xl font-bold text-[#F3EFE6] sm:text-5xl">
@@ -4386,6 +4510,7 @@ export function GnosiaModeView({
           </div>
         </div>
       </main>
+      </>
     );
   }
 
@@ -4584,7 +4709,24 @@ export function GnosiaModeView({
 
   // ==================== SCREEN 9: FINAL SUMMARY & SECRET PHANTOM REVEAL ====================
   const isCrewWin = winner === 'CREW';
-  const revealedPlayers = roomPlayers.filter((rp) => rp.cardRole !== 'NONE');
+  const revealedPlayers =
+    playMode === 'DIGITAL'
+      ? players
+          .map((p) => {
+            const remote = roomPlayers.find((rp) => rp.slotId === p.id);
+            const resolvedRole =
+              remote && remote.cardRole !== 'NONE'
+                ? remote.cardRole
+                : digitalRolesRef.current[p.id] ?? 'NONE';
+            return {
+              slotId: p.id,
+              name: remote?.name || p.name,
+              cardRole: resolvedRole,
+              status: p.status,
+            };
+          })
+          .filter((rp) => rp.cardRole !== 'NONE')
+      : roomPlayers.filter((rp) => rp.cardRole !== 'NONE');
 
   const winReasonText =
     winReason === 'ALL_GNOSIA_FROZEN'

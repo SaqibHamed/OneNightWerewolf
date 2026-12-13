@@ -286,6 +286,7 @@ export default function App() {
     setOnwDigitalError(null);
     try {
       const activeCount = Math.min(7, Math.max(2, onwPlayers.length));
+      setPlayerCount(activeCount);
       const deck = getDeckComposition(activeCount);
       const cards: RoleId[] = [
         ...Array<RoleId>(deck.counts.werewolf).fill('werewolf'),
@@ -392,6 +393,9 @@ export default function App() {
   }, [enterFullscreenSafely]);
 
   useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+    }
     try {
       window.localStorage.setItem(
         STORAGE_KEY_PREFS,
@@ -464,7 +468,7 @@ export default function App() {
     setOnwDigitalEvaluation(null);
     setScreen('DEAL_AND_LAYOUT');
     if (onwPlayMode === 'DIGITAL') {
-      ensureOnwDigitalRoom(playerCount, !onwRoomId || !onwRoomReady);
+      ensureOnwDigitalRoom(7, !onwRoomId || !onwRoomReady);
     }
   };
 
@@ -510,6 +514,31 @@ export default function App() {
       nightStep: 'NONE',
       outcome: evalResult.outcome,
     }).catch(() => {});
+
+    const eliminatedNames = evalResult.eliminatedSlotIds
+      .map((id) => onwPlayers.find((p) => p.slotId === id)?.name ?? `#${id}`)
+      .join(lang === 'de' ? ' und ' : ' and ');
+    const spokenOutcome =
+      evalResult.outcome === 'WEREWOLVES_DEFEATED'
+        ? lang === 'de'
+          ? `Automatische Auswertung: ${eliminatedNames} wurde verbannt — ein Werwolf wurde enttarnt! Das Dorf gewinnt!`
+          : `Automatic result: ${eliminatedNames} was eliminated — a Werewolf was caught! The Village wins!`
+        : evalResult.outcome === 'PEACEFUL_VILLAGE'
+        ? lang === 'de'
+          ? 'Automatische Auswertung: Niemand wurde verbannt und alle Werwölfe lagen in der Mitte — Friedliches Dorf! Die Menschen gewinnen!'
+          : 'Automatic result: No one was eliminated and both Werewolves were in the center — Peaceful Village! Humans win!'
+        : eliminatedNames
+        ? lang === 'de'
+          ? `Automatische Auswertung: ${eliminatedNames} wurde verbannt — kein Werwolf wurde getroffen! Die Werwölfe gewinnen!`
+          : `Automatic result: ${eliminatedNames} was eliminated — no Werewolf was caught! The Werewolves win!`
+        : lang === 'de'
+        ? 'Automatische Auswertung: Niemand wurde verbannt, aber ein Werwolf war unter den Spielern! Die Werwölfe gewinnen!'
+        : 'Automatic result: No one was eliminated, but a Werewolf was among the players! The Werewolves win!';
+
+    window.setTimeout(() => {
+      audioEngine.speak(spokenOutcome, lang, soundEnabled);
+    }, 900);
+
     handleSelectOutcome(evalResult.outcome);
   }, [onwRoom, onwRoomId, onwPlayers, onwVotes, lang, soundEnabled, handleSelectOutcome]);
 
@@ -534,6 +563,7 @@ export default function App() {
           updateOnwRoom(onwRoomId, {
             phase: 'LOBBY',
             nightStep: 'NONE',
+            playerCount: 7,
             roundNumber: nextRound,
             centerRoles: [],
             thiefActorSlotId: 0,
