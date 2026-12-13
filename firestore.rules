@@ -52,14 +52,14 @@ service cloud.firestore {
     function isValidGnosiaRoom(data, roomId) {
       return data.keys().hasAll([
           'roomId', 'playMode', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
-          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor',
+          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor', 'hasGuardDuty',
           'voteRoundKey', 'voteCandidateIds',
           'lastMorningEliminated', 'lastColdSleepName', 'winner',
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'roomId', 'playMode', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
-          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor',
+          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor', 'hasGuardDuty',
           'voteRoundKey', 'voteCandidateIds',
           'lastMorningEliminated', 'lastColdSleepName', 'winner',
           'createdAt', 'updatedAt'
@@ -68,7 +68,7 @@ service cloud.firestore {
         && isValidRoomId(data.roomId)
         && data.playMode in ['PHYSICAL', 'DIGITAL']
         && data.phase in ['LOBBY', 'NIGHT', 'MORNING', 'DAY', 'VOTING', 'VOTE_TALLY', 'POST_VOTE', 'OUTCOME', 'SUMMARY']
-        && data.nightStep in ['NONE', 'NIGHT_FALL', 'ENGINEER', 'DOCTOR', 'PHANTOM_THIEF', 'GNOSIA']
+        && data.nightStep in ['NONE', 'NIGHT_FALL', 'GUARD_DUTY', 'ENGINEER', 'DOCTOR', 'PHANTOM_THIEF', 'GNOSIA']
         && data.cycle is int && data.cycle >= 0 && data.cycle <= 50
         && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 12
         && data.gnosiaCount is int && data.gnosiaCount >= 1 && data.gnosiaCount <= 3
@@ -76,6 +76,7 @@ service cloud.firestore {
         && data.hasGuardianAngel is bool
         && data.hasAcFollower is bool
         && data.hasDoctor is bool
+        && data.hasGuardDuty is bool
         && data.voteRoundKey is string && data.voteRoundKey.size() <= 32 && data.voteRoundKey.matches('^[a-zA-Z0-9_\\-]*$')
         && data.voteCandidateIds is list && data.voteCandidateIds.size() <= 12
         && (data.voteCandidateIds.size() == 0 || (data.voteCandidateIds[0] is int && data.voteCandidateIds[0] >= 1 && data.voteCandidateIds[0] <= 12))
@@ -99,7 +100,7 @@ service cloud.firestore {
         && string(data.slotId) == slotId
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
         && data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 64 && data.deviceId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.cardRole in ['NONE', 'werewolf', 'fortune_teller', 'doctor', 'phantom_thief', 'guardian_angel', 'ac_follower', 'villager']
+        && data.cardRole in ['NONE', 'werewolf', 'fortune_teller', 'doctor', 'phantom_thief', 'guardian_angel', 'guard_duty', 'ac_follower', 'villager']
         && data.status in ['ALIVE', 'COLD_SLEEP', 'ELIMINATED']
         && data.nightActionCycle is int && data.nightActionCycle >= 0 && data.nightActionCycle <= 50
         && data.nightTargetId is int && data.nightTargetId >= 0 && data.nightTargetId <= 12
@@ -192,7 +193,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'playMode', 'phase', 'nightStep', 'cycle', 'playerCount', 'gnosiaCount',
-          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor',
+          'secretPhantomRole', 'hasGuardianAngel', 'hasAcFollower', 'hasDoctor', 'hasGuardDuty',
           'voteRoundKey', 'voteCandidateIds',
           'lastMorningEliminated', 'lastColdSleepName', 'winner', 'updatedAt'
         ]);

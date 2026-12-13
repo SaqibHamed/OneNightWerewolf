@@ -33,6 +33,7 @@ export type GnosiaRoomPhase =
 export type GnosiaRoomNightStep =
   | 'NONE'
   | 'NIGHT_FALL'
+  | 'GUARD_DUTY'
   | 'ENGINEER'
   | 'DOCTOR'
   | 'PHANTOM_THIEF'
@@ -43,6 +44,7 @@ export type GnosiaCardSelection =
   | RoleId
   | 'doctor'
   | 'guardian_angel'
+  | 'guard_duty'
   | 'ac_follower';
 
 export interface GnosiaRoomDoc {
@@ -57,6 +59,7 @@ export interface GnosiaRoomDoc {
   hasGuardianAngel: boolean;
   hasAcFollower: boolean;
   hasDoctor: boolean;
+  hasGuardDuty: boolean;
   voteRoundKey: string;
   voteCandidateIds: number[];
   lastMorningEliminated: string;
@@ -156,6 +159,7 @@ export async function createGnosiaRoom(params: {
   hasGuardianAngel: boolean;
   hasAcFollower: boolean;
   hasDoctor: boolean;
+  hasGuardDuty: boolean;
 }): Promise<void> {
   const path = `gnosia_rooms/${params.roomId}`;
   try {
@@ -171,6 +175,7 @@ export async function createGnosiaRoom(params: {
       hasGuardianAngel: params.hasGuardianAngel,
       hasAcFollower: params.hasAcFollower,
       hasDoctor: params.hasDoctor,
+      hasGuardDuty: params.hasGuardDuty,
       voteRoundKey: '',
       voteCandidateIds: [],
       lastMorningEliminated: '',
@@ -205,6 +210,7 @@ export async function updateGnosiaRoom(
   if (patch.hasGuardianAngel !== undefined) cleanPatch.hasGuardianAngel = patch.hasGuardianAngel;
   if (patch.hasAcFollower !== undefined) cleanPatch.hasAcFollower = patch.hasAcFollower;
   if (patch.hasDoctor !== undefined) cleanPatch.hasDoctor = patch.hasDoctor;
+  if (patch.hasGuardDuty !== undefined) cleanPatch.hasGuardDuty = patch.hasGuardDuty;
   if (patch.voteRoundKey !== undefined) {
     cleanPatch.voteRoundKey = patch.voteRoundKey.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
   }

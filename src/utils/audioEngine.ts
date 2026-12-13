@@ -278,6 +278,77 @@ class AudioEngine {
     osc.stop(now + 0.085);
   }
 
+  /**
+   * Sci-fi deep-space emergency klaxon / AI LeVi transmission chime.
+   */
+  public playLeviAlert(soundEnabled = true): void {
+    if (!soundEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.24, now);
+    master.connect(ctx.destination);
+
+    // Deep spaceship hull hum pulse
+    const hum = ctx.createOscillator();
+    const humGain = ctx.createGain();
+    hum.type = 'sawtooth';
+    hum.frequency.setValueAtTime(65, now);
+    hum.frequency.linearRampToValueAtTime(58, now + 1.4);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(220, now);
+    humGain.gain.setValueAtTime(0.001, now);
+    humGain.gain.linearRampToValueAtTime(0.32, now + 0.15);
+    humGain.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+    hum.connect(filter);
+    filter.connect(humGain);
+    humGain.connect(master);
+    hum.start(now);
+    hum.stop(now + 1.6);
+
+    // Dual-tone AI emergency ping (LeVi bridge alert)
+    [0, 0.36].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(880, now + offset);
+      osc.frequency.setValueAtTime(660, now + offset + 0.13);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.38, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.28);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.3);
+    });
+  }
+
+  /**
+   * Crisp AI terminal telemetry beep between LeVi intro transmissions.
+   */
+  public playLeviBeep(soundEnabled = true): void {
+    if (!soundEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, now); // D5
+    osc.frequency.setValueAtTime(880, now + 0.07); // A5
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
   private speechStartTimer: number | null = null;
 
   public stopSpeech(): void {
@@ -302,7 +373,8 @@ class AudioEngine {
     text: string,
     lang: Language,
     soundEnabled: boolean,
-    onComplete?: () => void
+    onComplete?: () => void,
+    options?: { rate?: number; pitch?: number }
   ): void {
     this.stopSpeech();
 
@@ -322,8 +394,8 @@ class AudioEngine {
         const utterance = new SpeechSynthesisUtterance(text);
         const targetLang = lang === 'de' ? 'de-DE' : 'en-US';
         utterance.lang = targetLang;
-        utterance.rate = lang === 'de' ? 0.96 : 0.95;
-        utterance.pitch = 0.94;
+        utterance.rate = options?.rate ?? (lang === 'de' ? 0.96 : 0.95);
+        utterance.pitch = options?.pitch ?? 0.94;
 
         const voices = window.speechSynthesis.getVoices();
         const matchingVoice =
@@ -348,7 +420,7 @@ class AudioEngine {
         utterance.onerror = done;
 
         // Safety fallback in case a browser never fires onend
-        const estimatedMs = Math.max(2500, Math.min(11000, text.length * 85));
+        const estimatedMs = Math.max(3000, Math.min(16000, text.length * 95));
         this.speechFallbackTimer = window.setTimeout(done, estimatedMs);
 
         window.speechSynthesis.speak(utterance);

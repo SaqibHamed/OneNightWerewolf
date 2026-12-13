@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Layers,
+  Maximize2,
   Moon,
   QrCode,
   RefreshCw,
@@ -24,6 +25,7 @@ import { OnwRoomPlayerDoc } from '../services/onwRoomService';
 import { Language, PlayMode, RoleId } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 import { CardLayoutDiagram } from './CardLayoutDiagram';
+import { QrZoomModal } from './QrZoomModal';
 import { RoleCardArt } from './RoleCardArt';
 
 interface SetupFlowProps {
@@ -82,6 +84,7 @@ export function SetupFlow({
   const deck = getDeckComposition(playerCount);
   const [guidedReadyStep, setGuidedReadyStep] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [qrZoomOpen, setQrZoomOpen] = useState(false);
 
   const playerOptions =
     playMode === 'DIGITAL' ? DIGITAL_PLAYER_OPTIONS : PHYSICAL_PLAYER_OPTIONS;
@@ -385,13 +388,22 @@ export function SetupFlow({
 
             <div className="my-6 flex flex-col items-center">
               {digitalQrDataUrl ? (
-                <div className="border-4 border-[#D6B26E] bg-white p-3">
+                <button
+                  type="button"
+                  onClick={() => setQrZoomOpen(true)}
+                  title={lang === 'de' ? 'QR-Code vergrößern' : 'Enlarge QR code'}
+                  className="group cursor-zoom-in border-4 border-[#D6B26E] bg-white p-3 transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6B26E]"
+                >
                   <img
                     src={digitalQrDataUrl}
                     alt={lang === 'de' ? 'QR-Code zum Beitreten' : 'Join QR Code'}
                     className="h-56 w-56 sm:h-64 sm:w-64"
                   />
-                </div>
+                  <span className="mt-2 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#0F2440] group-hover:underline">
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{lang === 'de' ? 'Zum Vergrößern klicken' : 'Click to enlarge'}</span>
+                  </span>
+                </button>
               ) : (
                 <div className="flex h-56 w-56 items-center justify-center border-2 border-[#D6B26E]/40 bg-[#0E1422] text-sm text-[#9AA6BC]">
                   {lang === 'de' ? 'Erstelle Raum…' : 'Creating room…'}
@@ -555,6 +567,15 @@ export function SetupFlow({
             </div>
           </div>
         </div>
+
+        <QrZoomModal
+          open={qrZoomOpen}
+          qrDataUrl={digitalQrDataUrl}
+          joinUrl={digitalJoinUrl}
+          lang={lang}
+          theme="onw"
+          onClose={() => setQrZoomOpen(false)}
+        />
       </main>
     );
   }

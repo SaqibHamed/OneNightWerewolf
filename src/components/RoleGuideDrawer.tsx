@@ -81,7 +81,8 @@ export function RoleGuideDrawer({
           {gameMode === 'GNOSIA' ? (
             <>
               {GNOSIA_ROLE_GUIDE.map((entry) => {
-                const isHighlighted = highlightedRole === entry.cardId;
+                const isDigital = gnosiaPlayMode === 'DIGITAL';
+                const isHighlighted = highlightedRole === entry.cardId && !entry.digitalOnly;
                 const boxStyle = isHighlighted
                   ? 'pixel-box pixel-box-gold'
                   : entry.teamAccent === 'crimson'
@@ -90,7 +91,7 @@ export function RoleGuideDrawer({
                   ? 'pixel-box pixel-box-blue'
                   : 'pixel-box';
 
-                const showGnosiaIcon = gnosiaPlayMode === 'DIGITAL' || Boolean(entry.digitalOnly);
+                const showGnosiaIcon = isDigital || Boolean(entry.digitalOnly);
                 const canLie = entry.id === 'gnosia' || entry.id === 'phantom_ac_follower';
 
                 return (
@@ -108,11 +109,11 @@ export function RoleGuideDrawer({
 
                     <div className="flex flex-col justify-center sm:col-span-8">
                       <p className="text-sm font-medium text-[#9AA6BC]">
-                        {entry.physicalCardName[lang]}
+                        {isDigital ? entry.digitalTag[lang] : entry.physicalCardName[lang]}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2.5">
                         <h3 className="font-display text-2xl text-[#F3EFE6] sm:text-3xl">
-                          {entry.gnosiaRoleName[lang]}
+                          {isDigital ? entry.digitalRoleName[lang] : entry.gnosiaRoleName[lang]}
                         </h3>
                         {canLie && (
                           <span className="border-2 border-[#C93B34] bg-[#FEE2E2] px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wide text-[#B91C1C]">
@@ -133,7 +134,9 @@ export function RoleGuideDrawer({
                       </p>
 
                       <p className="mt-3 text-lg leading-relaxed text-[#E2DDD2] sm:text-xl">
-                        {entry.description[lang]}
+                        {(isDigital && entry.digitalDescription
+                          ? entry.digitalDescription[lang]
+                          : entry.description[lang])}
                       </p>
                     </div>
                   </article>
@@ -152,6 +155,11 @@ export function RoleGuideDrawer({
                   </li>
                   <li>
                     {lang === 'de'
+                      ? 'Wachdienst (Guard Duty): Beide Wachdienst-Spieler müssen sich in der ersten Nacht bzw. zu Spielbeginn als Wachdienst melden und bestätigen sich gegenseitig als garantierte Menschen.'
+                      : 'Guard Duty: Both Guard Duty players must declare themselves on the first night / start and vouch for each other as guaranteed Humans.'}
+                  </li>
+                  <li>
+                    {lang === 'de'
                       ? 'Crew gewinnt: Alle Gnosia wurden per Abstimmung in den Kälteschlaf geschickt.'
                       : 'Crew wins: All Gnosia have been voted into Cold Sleep.'}
                   </li>
@@ -160,11 +168,13 @@ export function RoleGuideDrawer({
                       ? 'Gnosia gewinnen: Die Anzahl der lebenden Gnosia ist mindestens so groß wie die der lebenden Menschen.'
                       : 'Gnosia win: Surviving Gnosia equal or outnumber the surviving humans.'}
                   </li>
-                  <li>
-                    {lang === 'de'
-                      ? 'Geheimrolle Phantomdieb: Zählt als Schutzengel zur Crew — als AC-Anhänger gewinnt er zusammen mit den Gnosia.'
-                      : 'Secret Phantom Thief: Wins with Crew as Guardian Angel, or wins alongside Gnosia as AC Follower.'}
-                  </li>
+                  {gnosiaPlayMode !== 'DIGITAL' && (
+                    <li>
+                      {lang === 'de'
+                        ? 'Geheimrolle Phantomdieb: Zählt als Schutzengel zur Crew — als AC-Anhänger gewinnt er zusammen mit den Gnosia.'
+                        : 'Secret Phantom Thief: Wins with Crew as Guardian Angel, or wins alongside Gnosia as AC Follower.'}
+                    </li>
+                  )}
                 </ul>
               </section>
             </>

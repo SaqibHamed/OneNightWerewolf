@@ -21,7 +21,7 @@
         },
         "nightStep": {
           "type": "string",
-          "enum": ["NONE", "NIGHT_FALL", "ENGINEER", "DOCTOR", "PHANTOM_THIEF", "GNOSIA"]
+          "enum": ["NONE", "NIGHT_FALL", "GUARD_DUTY", "ENGINEER", "DOCTOR", "PHANTOM_THIEF", "GNOSIA"]
         },
         "cycle": {
           "type": "integer"
@@ -43,6 +43,9 @@
           "type": "boolean"
         },
         "hasDoctor": {
+          "type": "boolean"
+        },
+        "hasGuardDuty": {
           "type": "boolean"
         },
         "voteRoundKey": {
@@ -87,6 +90,7 @@
         "hasGuardianAngel",
         "hasAcFollower",
         "hasDoctor",
+        "hasGuardDuty",
         "voteRoundKey",
         "voteCandidateIds",
         "lastMorningEliminated",
@@ -117,7 +121,7 @@
         },
         "cardRole": {
           "type": "string",
-          "enum": ["NONE", "werewolf", "fortune_teller", "doctor", "phantom_thief", "guardian_angel", "ac_follower", "villager"]
+          "enum": ["NONE", "werewolf", "fortune_teller", "doctor", "phantom_thief", "guardian_angel", "guard_duty", "ac_follower", "villager"]
         },
         "status": {
           "type": "string",

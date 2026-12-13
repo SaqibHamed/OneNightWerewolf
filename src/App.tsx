@@ -233,7 +233,7 @@ export default function App() {
     }
     const url = `${getPublicJoinBaseUrl()}/?onw=${encodeURIComponent(onwRoomId)}`;
     setOnwJoinUrl(url);
-    QRCode.toDataURL(url, { width: 320, margin: 1 })
+    QRCode.toDataURL(url, { width: 560, margin: 1 })
       .then((dataUrl) => setOnwQrDataUrl(dataUrl))
       .catch(() => {});
   }, [onwRoomId]);

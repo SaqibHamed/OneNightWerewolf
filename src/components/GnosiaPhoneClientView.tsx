@@ -330,54 +330,67 @@ export function GnosiaPhoneClientView({
             </button>
           </div>
 
-          <form onSubmit={handleJoinSubmit} className="pixel-box pixel-box-blue p-7">
-            <h1 className="font-display text-2xl font-bold text-[#0F2440]">
-              {lang === 'de' ? 'Gnosia-Runde beitreten' : 'Join Gnosia Session'}
-            </h1>
-            <p className="mt-2 text-base text-[#47607E]">
-              {lang === 'de'
-                ? `Plätze belegt: ${roomPlayers.length} / ${room.playerCount}`
-                : `Seats taken: ${roomPlayers.length} / ${room.playerCount}`}
-            </p>
-
-            <label className="mt-5 block">
-              <span className="text-sm font-bold text-[#2D4360]">
-                {lang === 'de' ? 'Dein Spielername' : 'Your Player Name'}
-              </span>
-              <input
-                type="text"
-                required
-                maxLength={30}
-                autoFocus
-                placeholder={lang === 'de' ? 'z. B. Alex' : 'e.g. Alex'}
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                className="gnosia-input-box mt-2 w-full border-2 px-4 py-3.5 text-xl font-semibold outline-none focus:border-[#0284C7]"
-              />
-            </label>
-
-            {errorMsg && (
-              <p className="mt-3 text-sm font-semibold text-[#C93B34]">{errorMsg}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={joining || !nameInput.trim()}
-              className="pixel-btn pixel-btn-cyan mt-6 inline-flex min-h-[60px] w-full items-center justify-center gap-2.5 font-display text-xl font-bold"
-            >
-              {joining && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-              <span>{lang === 'de' ? 'Beitreten' : 'Join'}</span>
-            </button>
-
-            <p className="mt-4 flex items-start gap-2 border border-[#0284C7]/25 bg-[#E0F2FE]/60 px-3 py-2 text-xs font-semibold leading-snug text-[#1E3A5F]">
-              <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0284C7]" aria-hidden="true" />
-              <span>
+          {room.playMode === 'DIGITAL' && roomPlayers.length >= 12 ? (
+            <div className="pixel-box pixel-box-crimson p-7 text-center">
+              <h1 className="font-display text-2xl font-bold text-[#0F2440]">
+                {lang === 'de' ? 'Lobby voll (12 / 12)' : 'Lobby Full (12 / 12)'}
+              </h1>
+              <p className="mt-2.5 text-base text-[#47607E]">
                 {lang === 'de'
-                  ? 'Hinweis: Bitte lade die Website auf dem Handy kurz neu, falls sich etwas nicht sofort aktualisiert.'
-                  : 'Tip: Please reload the webpage on your phone if anything does not update immediately.'}
-              </span>
-            </p>
-          </form>
+                  ? 'Alle 12 Plätze sind bereits belegt — die Session startet in wenigen Sekunden auf dem Hauptbildschirm.'
+                  : 'All 12 seats are already taken — the session is starting in a few seconds on the main screen.'}
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleJoinSubmit} className="pixel-box pixel-box-blue p-7">
+              <h1 className="font-display text-2xl font-bold text-[#0F2440]">
+                {lang === 'de' ? 'Gnosia-Runde beitreten' : 'Join Gnosia Session'}
+              </h1>
+              <p className="mt-2 text-base text-[#47607E]">
+                {lang === 'de'
+                  ? `Plätze belegt: ${roomPlayers.length} / ${room.playerCount}`
+                  : `Seats taken: ${roomPlayers.length} / ${room.playerCount}`}
+              </p>
+
+              <label className="mt-5 block">
+                <span className="text-sm font-bold text-[#2D4360]">
+                  {lang === 'de' ? 'Dein Spielername' : 'Your Player Name'}
+                </span>
+                <input
+                  type="text"
+                  required
+                  maxLength={30}
+                  autoFocus
+                  placeholder={lang === 'de' ? 'z. B. Alex' : 'e.g. Alex'}
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  className="gnosia-input-box mt-2 w-full border-2 px-4 py-3.5 text-xl font-semibold outline-none focus:border-[#0284C7]"
+                />
+              </label>
+
+              {errorMsg && (
+                <p className="mt-3 text-sm font-semibold text-[#C93B34]">{errorMsg}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={joining || !nameInput.trim()}
+                className="pixel-btn pixel-btn-cyan mt-6 inline-flex min-h-[60px] w-full items-center justify-center gap-2.5 font-display text-xl font-bold"
+              >
+                {joining && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+                <span>{lang === 'de' ? 'Beitreten' : 'Join'}</span>
+              </button>
+
+              <p className="mt-4 flex items-start gap-2 border border-[#0284C7]/25 bg-[#E0F2FE]/60 px-3 py-2 text-xs font-semibold leading-snug text-[#1E3A5F]">
+                <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0284C7]" aria-hidden="true" />
+                <span>
+                  {lang === 'de'
+                    ? 'Hinweis: Bitte lade die Website auf dem Handy kurz neu, falls sich etwas nicht sofort aktualisiert.'
+                    : 'Tip: Please reload the webpage on your phone if anything does not update immediately.'}
+                </span>
+              </p>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -389,6 +402,7 @@ export function GnosiaPhoneClientView({
   const isGnosia = myCard === 'werewolf';
   const isEngineer = myCard === 'fortune_teller';
   const isDoctor = myCard === 'doctor';
+  const isGuardDuty = myCard === 'guard_duty';
   const isPhantom = myCard === 'phantom_thief';
   const isGuardianAngel =
     myCard === 'guardian_angel' || (isPhantom && room.secretPhantomRole === 'GUARDIAN_ANGEL');
@@ -400,7 +414,7 @@ export function GnosiaPhoneClientView({
       ? 'phantom_thief'
       : myCard === 'doctor'
       ? 'fortune_teller'
-      : myCard === 'NONE'
+      : myCard === 'guard_duty' || myCard === 'NONE'
       ? 'villager'
       : myCard;
 
@@ -410,6 +424,9 @@ export function GnosiaPhoneClientView({
 
   const fellowGnosia = roomPlayers.filter(
     (p) => p.cardRole === 'werewolf' && p.slotId !== myPlayer.slotId
+  );
+  const fellowGuardDuty = roomPlayers.filter(
+    (p) => p.cardRole === 'guard_duty' && p.slotId !== myPlayer.slotId
   );
 
   const isAlive = myPlayer.status === 'ALIVE';
@@ -513,8 +530,21 @@ export function GnosiaPhoneClientView({
           <section className="pixel-box pixel-box-blue p-6 text-center">
             <Check className="mx-auto h-10 w-10 text-[#0284C7]" aria-hidden="true" />
             <h1 className="mt-3 font-display text-2xl font-bold text-[#0F2440]">
-              {lang === 'de' ? 'Du bist dabei!' : 'You Are In!'}
+              {roomPlayers.length >= 12
+                ? lang === 'de'
+                  ? 'Lobby voll (12 / 12)!'
+                  : 'Lobby Full (12 / 12)!'
+                : lang === 'de'
+                ? 'Du bist dabei!'
+                : 'You Are In!'}
             </h1>
+            {roomPlayers.length >= 12 && (
+              <div className="mt-2 inline-block border border-[#0284C7] bg-[#E0F2FE] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#0369A1]">
+                {lang === 'de'
+                  ? 'Countdown läuft — Session startet gleich!'
+                  : 'Countdown active — session starting soon!'}
+              </div>
+            )}
             <p className="mt-2 text-base text-[#47607E]">
               {lang === 'de'
                 ? `Digitalmodus aktiv (${roomPlayers.length} ${
@@ -644,6 +674,10 @@ export function GnosiaPhoneClientView({
                       ? lang === 'de'
                         ? 'Doktor'
                         : 'Doctor'
+                      : isGuardDuty
+                      ? lang === 'de'
+                        ? 'Wachdienst'
+                        : 'Guard Duty'
                       : isGuardianAngel
                       ? lang === 'de'
                         ? 'Schutzengel'
@@ -719,6 +753,32 @@ export function GnosiaPhoneClientView({
                       ) : (
                         'You are the sole Gnosia this round.'
                       )}
+                    </div>
+                  )}
+
+                  {isGuardDuty && (
+                    <div className="mt-2.5 space-y-2">
+                      <div className="border-2 border-[#38C946]/55 bg-[#DCFCE7] p-2.5 text-sm font-semibold text-[#14532D]">
+                        {fellowGuardDuty.length > 0 ? (
+                          <>
+                            {lang === 'de'
+                              ? 'Dein Wachdienst-Partner: '
+                              : 'Your Guard Duty partner: '}
+                            <span className="font-bold">
+                              {fellowGuardDuty.map((p) => p.name).join(', ')}
+                            </span>
+                          </>
+                        ) : lang === 'de' ? (
+                          'Warte auf Wachdienst-Partner…'
+                        ) : (
+                          'Waiting for Guard Duty partner…'
+                        )}
+                      </div>
+                      <p className="text-sm leading-relaxed text-[#2D4360]">
+                        {lang === 'de'
+                          ? 'Pflicht in Nacht 0 / Tag 1: Du musst melden, dass du Wachdienst bist! Ihr bestätigt euch gegenseitig als garantierte Menschen.'
+                          : 'Mandatory on Night 0 / Day 1: You must declare that you are Guard Duty! You vouch for each other as guaranteed Humans.'}
+                      </p>
                     </div>
                   )}
 
@@ -1039,6 +1099,61 @@ export function GnosiaPhoneClientView({
           );
         })()}
 
+        {/* STEP D-0: GUARD DUTY MANDATORY NIGHT 0 CONFIRMATION */}
+        {room.phase === 'NIGHT' && room.cycle === 0 && isGuardDuty && isAlive && (
+          <section className="pixel-box pixel-box-blue p-5">
+            <div className="flex items-center gap-3">
+              <span className="h-9 w-9 shrink-0">
+                <GnosiaRoleIcon role="guard_duty" variant="icon" />
+              </span>
+              <h2 className="font-display text-2xl font-bold text-[#0F2440]">
+                {lang === 'de' ? 'Nacht 0 — Wachdienst melden' : 'Night 0 — Declare Guard Duty'}
+              </h2>
+            </div>
+
+            <p className="mt-3 text-base leading-relaxed text-[#2D4360]">
+              {lang === 'de'
+                ? 'Pflichtregel: Beide Wachdienst-Spieler müssen in der ersten Nacht bzw. an Tag 1 melden, dass sie Wachdienst sind — sonst gilt eure garantierte Menschen-Bestätigung nicht!'
+                : 'Mandatory rule: Both Guard Duty players must declare Guard Duty on the first night / Day 1 — otherwise your guaranteed Human confirmation is forfeited!'}
+            </p>
+
+            {fellowGuardDuty.length > 0 && (
+              <div className="mt-3 border-2 border-[#38C946]/55 bg-[#DCFCE7] px-3.5 py-2.5 text-sm font-bold text-[#14532D]">
+                {lang === 'de' ? 'Dein Partner: ' : 'Your Partner: '}
+                {fellowGuardDuty.map((p) => p.name).join(', ')}
+              </div>
+            )}
+
+            {hasPickedNightTarget ? (
+              <div className="mt-4 border-2 border-[#38C946] bg-[#DCFCE7] p-4 text-center">
+                <Check className="mx-auto h-7 w-7 text-[#15803D]" aria-hidden="true" />
+                <p className="mt-1.5 font-display text-lg font-bold text-[#14532D]">
+                  {lang === 'de'
+                    ? 'Wachdienst für Nacht 0 bestätigt!'
+                    : 'Guard Duty confirmed for Night 0!'}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#166534]">
+                  {lang === 'de'
+                    ? 'Denk daran, dich an Tag 1 auch laut in der Runde als Wachdienst zu melden.'
+                    : 'Remember to also announce Guard Duty aloud during Day 1.'}
+                </p>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={savingAction}
+                onClick={() => handleNightPick(fellowGuardDuty[0]?.slotId ?? myPlayer.slotId)}
+                className="pixel-btn pixel-btn-cyan mt-4 inline-flex min-h-[60px] w-full items-center justify-center gap-2 font-display text-lg font-bold"
+              >
+                <Check className="h-5 w-5" aria-hidden="true" />
+                <span>
+                  {lang === 'de' ? 'Als Wachdienst bestätigen' : 'Confirm Guard Duty'}
+                </span>
+              </button>
+            )}
+          </section>
+        )}
+
         {/* STEP D: LIVE NIGHT ACTIONS (NIGHT 1+) */}
         {room.phase === 'NIGHT' && room.cycle >= 1 && isAlive && (
           <section className="pixel-box pixel-box-blue p-5">
@@ -1123,7 +1238,11 @@ export function GnosiaPhoneClientView({
                 <p className="flex items-center gap-2 text-base font-semibold text-[#C93B34]">
                   <Skull className="h-5 w-5" aria-hidden="true" />
                   <span>
-                    {lang === 'de'
+                    {isDigitalRoom
+                      ? lang === 'de'
+                        ? 'Wen sollen die Gnosia heute Nacht eliminieren?'
+                        : 'Who should the Gnosia eliminate tonight?'
+                      : lang === 'de'
                       ? 'Wen sollen die Werwölfe heute Nacht eliminieren?'
                       : 'Who should the Werewolves eliminate tonight?'}
                   </span>
@@ -1162,7 +1281,11 @@ export function GnosiaPhoneClientView({
                 <p className="flex items-center gap-2 text-base font-semibold text-[#0284C7]">
                   <Search className="h-5 w-5" aria-hidden="true" />
                   <span>
-                    {lang === 'de'
+                    {isDigitalRoom
+                      ? lang === 'de'
+                        ? 'Scanne 1 aktiven Spieler (Mensch oder Gnosia):'
+                        : 'Scan 1 active player (Human or Gnosia):'
+                      : lang === 'de'
                       ? 'Scanne 1 aktiven Spieler (Mensch oder Werwolf):'
                       : 'Scan 1 active player (Human or Werewolf):'}
                   </span>
@@ -1182,7 +1305,9 @@ export function GnosiaPhoneClientView({
                     <p className="mt-1 font-display text-2xl font-bold">
                       {myCycleScan.targetName}:{' '}
                       {myCycleScan.isGnosia
-                        ? lang === 'de'
+                        ? isDigitalRoom
+                          ? 'GNOSIA'
+                          : lang === 'de'
                           ? 'WERWOLF (Gnosia)'
                           : 'WEREWOLF (Gnosia)'
                         : lang === 'de'
@@ -1287,8 +1412,8 @@ export function GnosiaPhoneClientView({
               </div>
             )}
 
-            {/* Crew: Sleep quietly */}
-            {myCard === 'villager' && (
+            {/* Crew & Guard Duty (Night 1+): Sleep quietly */}
+            {(myCard === 'villager' || isGuardDuty) && (
               <p className="mt-3 text-base text-[#47607E]">
                 {lang === 'de'
                   ? 'Du hast keine Nachtaktion — halte die Augen geschlossen, bis die Glocke läutet.'
@@ -1302,7 +1427,8 @@ export function GnosiaPhoneClientView({
         {room.phase !== 'LOBBY' &&
           room.phase !== 'VOTING' &&
           !isVoteRevealPhase &&
-          !(room.phase === 'NIGHT' && room.cycle >= 1 && isAlive) && (
+          !(room.phase === 'NIGHT' && room.cycle >= 1 && isAlive) &&
+          !(room.phase === 'NIGHT' && room.cycle === 0 && isGuardDuty && isAlive) && (
           <section className="pixel-box p-5 text-center">
             {room.phase === 'SUMMARY' || room.phase === 'OUTCOME' ? (
               <>
@@ -1334,6 +1460,10 @@ export function GnosiaPhoneClientView({
                           ? lang === 'de'
                             ? 'Doktor'
                             : 'Doctor'
+                          : p.cardRole === 'guard_duty'
+                          ? lang === 'de'
+                            ? 'Wachdienst'
+                            : 'Guard Duty'
                           : p.cardRole === 'guardian_angel'
                           ? lang === 'de'
                             ? 'Schutzengel'

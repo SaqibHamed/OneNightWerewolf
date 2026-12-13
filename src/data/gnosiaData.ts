@@ -67,20 +67,22 @@ export interface GnosiaDigitalDeck {
   engineerCount: number;
   doctorCount: number;
   guardianAngelCount: number;
+  guardDutyCount: number;
   acFollowerCount: number;
   crewCount: number;
 }
 
 /**
  * Digital Gnosia Mode (QR-Code, no physical card limit):
- * Supports 1..12 players, 1..3 Gnosia, Engineer, Digital-only Doctor, AND simultaneous Guardian Angel + AC Follower!
+ * Supports 1..12 players, 1..3 Gnosia, Engineer, Digital-only Doctor & Guard Duty (pair of 2), AND simultaneous Guardian Angel + AC Follower!
  */
 export function getGnosiaDigitalDeck(
   playerCount: number,
   gnosiaCount: number,
   hasGuardianAngel: boolean,
   hasAcFollower: boolean,
-  hasDoctor = true
+  hasDoctor = true,
+  hasGuardDuty = true
 ): GnosiaDigitalDeck {
   const clampedPlayers = Math.max(1, Math.min(12, playerCount));
   const maxGnosia = clampedPlayers <= 1 ? 1 : clampedPlayers <= 5 ? 2 : 3;
@@ -99,6 +101,10 @@ export function getGnosiaDigitalDeck(
   const acFollowerCount = hasAcFollower && remaining > 0 ? 1 : 0;
   remaining -= acFollowerCount;
 
+  // Guard Duty always spawns as a pair (2 players) so they can vouch for each other as guaranteed Humans
+  const guardDutyCount = hasGuardDuty && remaining >= 2 ? 2 : 0;
+  remaining -= guardDutyCount;
+
   const crewCount = Math.max(0, remaining);
 
   return {
@@ -107,6 +113,7 @@ export function getGnosiaDigitalDeck(
     engineerCount,
     doctorCount,
     guardianAngelCount,
+    guardDutyCount,
     acFollowerCount,
     crewCount,
   };
@@ -119,13 +126,16 @@ export function rollSecretPhantomRole(): PhantomSecretRole {
 export interface GnosiaRoleGuideEntry {
   id: string;
   cardId: RoleId;
-  gnosiaIcon: 'gnosia' | 'engineer' | 'doctor' | 'guardian_angel' | 'ac_follower' | 'crew';
+  gnosiaIcon: 'gnosia' | 'engineer' | 'doctor' | 'guardian_angel' | 'guard_duty' | 'ac_follower' | 'crew';
   digitalOnly?: boolean;
   physicalCardName: Record<Language, string>;
+  digitalTag: Record<Language, string>;
   gnosiaRoleName: Record<Language, string>;
+  digitalRoleName: Record<Language, string>;
   team: Record<Language, string>;
   teamAccent: 'gold' | 'crimson' | 'cyan';
   description: Record<Language, string>;
+  digitalDescription?: Record<Language, string>;
 }
 
 export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
@@ -134,12 +144,18 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
     cardId: 'werewolf',
     gnosiaIcon: 'gnosia',
     physicalCardName: { de: 'Karte: Werwolf', en: 'Card: Werewolf' },
+    digitalTag: { de: 'Gnosia-Rolle · Darf lügen', en: 'Gnosia Role · Can tell lies' },
     gnosiaRoleName: { de: 'Gnosia (Werwolf)', en: 'Gnosia (Werewolf)' },
+    digitalRoleName: { de: 'Gnosia', en: 'Gnosia' },
     team: { de: 'Gnosia-Team', en: 'Gnosia Team' },
     teamAccent: 'crimson',
     description: {
       de: 'Kennt andere Werwölfe und eliminiert jede Nacht 1 Crewmitglied. Gewinnt, sobald es mindestens so viele Werwölfe wie Menschen gibt.',
       en: 'Knows fellow Werewolves and eliminates 1 Crew member each night. Wins once Gnosia equal or outnumber Humans.',
+    },
+    digitalDescription: {
+      de: 'Kennt die anderen Gnosia, gibt sich als Mensch aus und eliminiert jede Nacht 1 Crewmitglied. Gewinnt, sobald es mindestens so viele Gnosia wie Menschen gibt.',
+      en: 'Knows fellow Gnosia, poses as Human, and eliminates 1 Crew member each night. Wins once Gnosia equal or outnumber Humans.',
     },
   },
   {
@@ -147,7 +163,9 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
     cardId: 'fortune_teller',
     gnosiaIcon: 'engineer',
     physicalCardName: { de: 'Karte: Zauberer', en: 'Card: Sorcerer' },
+    digitalTag: { de: 'Menschliche Rolle', en: 'Human Role' },
     gnosiaRoleName: { de: 'Ingenieur', en: 'Engineer' },
+    digitalRoleName: { de: 'Ingenieur', en: 'Engineer' },
     team: { de: 'Crew-Team', en: 'Crew Team' },
     teamAccent: 'gold',
     description: {
@@ -161,12 +179,30 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
     gnosiaIcon: 'doctor',
     digitalOnly: true,
     physicalCardName: { de: 'Nur Digitalmodus (QR)', en: 'Digital Mode Only (QR)' },
+    digitalTag: { de: 'Menschliche Rolle · Digitalmodus', en: 'Human Role · Digital Mode' },
     gnosiaRoleName: { de: 'Doktor', en: 'Doctor' },
+    digitalRoleName: { de: 'Doktor', en: 'Doctor' },
     team: { de: 'Crew-Team · Nur Digitalmodus', en: 'Crew Team · Digital Mode Only' },
     teamAccent: 'cyan',
     description: {
       de: 'Exklusive Rolle für den Digitalmodus: Prüft und meldet, ob Personen, die per Abstimmung in den Kälteschlaf geschickt wurden, Mensch oder Gnosia waren.',
       en: 'Digital Mode exclusive: Confirms and reports whether players put into Cold Sleep were Human or Gnosia.',
+    },
+  },
+  {
+    id: 'guard_duty',
+    cardId: 'villager',
+    gnosiaIcon: 'guard_duty',
+    digitalOnly: true,
+    physicalCardName: { de: 'Nur Digitalmodus (QR · 2×)', en: 'Digital Mode Only (QR · 2×)' },
+    digitalTag: { de: 'Menschliche Rolle · Immer zu zweit', en: 'Human Role · Always a Pair (2×)' },
+    gnosiaRoleName: { de: 'Wachdienst (Guard Duty)', en: 'Guard Duty' },
+    digitalRoleName: { de: 'Wachdienst (Guard Duty)', en: 'Guard Duty' },
+    team: { de: 'Crew-Team · Nur Digitalmodus', en: 'Crew Team · Digital Mode Only' },
+    teamAccent: 'cyan',
+    description: {
+      de: 'Zwei Spieler sind Wachdienst und kennen sich ab Nacht 0! Pflicht: Sie müssen sich in der ersten Nacht bzw. zu Spielbeginn als Wachdienst melden, um sich gegenseitig als garantierte Menschen zu bestätigen — andernfalls verlieren sie diesen Beweis.',
+      en: 'Two players share Guard Duty and recognize each other on Night 0! Mandatory: They must declare themselves as Guard Duty on the first night / start so they can vouch for each other as guaranteed Humans.',
     },
   },
   {
@@ -177,13 +213,18 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
       de: 'Karte: Phantomdieb (Zufallsrolle 1 von 2)',
       en: 'Card: Phantom Thief (Random Role 1 of 2)',
     },
+    digitalTag: { de: 'Menschliche Rolle', en: 'Human Role' },
     gnosiaRoleName: {
       de: 'Schutzengel (Phantomdieb)',
       en: 'Guardian Angel (Phantom Thief)',
     },
+    digitalRoleName: {
+      de: 'Schutzengel',
+      en: 'Guardian Angel',
+    },
     team: {
-      de: 'Crew-Team · Im Digitalmodus eigenständig',
-      en: 'Crew Team · Standalone in Digital Mode',
+      de: 'Crew-Team',
+      en: 'Crew Team',
     },
     teamAccent: 'cyan',
     description: {
@@ -199,13 +240,18 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
       de: 'Karte: Phantomdieb (Zufallsrolle 2 von 2)',
       en: 'Card: Phantom Thief (Random Role 2 of 2)',
     },
+    digitalTag: { de: 'Gnosia-Helfer · Darf lügen', en: 'Gnosia Ally · Can tell lies' },
     gnosiaRoleName: {
       de: 'AC-Anhänger (Phantomdieb)',
       en: 'AC Follower (Phantom Thief)',
     },
+    digitalRoleName: {
+      de: 'AC-Anhänger',
+      en: 'AC Follower',
+    },
     team: {
-      de: 'Gnosia-Team · Im Digitalmodus eigenständig',
-      en: 'Gnosia Team · Standalone in Digital Mode',
+      de: 'Gnosia-Team',
+      en: 'Gnosia Team',
     },
     teamAccent: 'crimson',
     description: {
@@ -218,7 +264,9 @@ export const GNOSIA_ROLE_GUIDE: GnosiaRoleGuideEntry[] = [
     cardId: 'villager',
     gnosiaIcon: 'crew',
     physicalCardName: { de: 'Karte: Dorfbewohner', en: 'Card: Villager' },
+    digitalTag: { de: 'Menschliche Rolle', en: 'Human Role' },
     gnosiaRoleName: { de: 'Crew', en: 'Crew Member' },
+    digitalRoleName: { de: 'Crew', en: 'Crew Member' },
     team: { de: 'Crew-Team', en: 'Crew Team' },
     teamAccent: 'gold',
     description: {
@@ -277,6 +325,7 @@ export const GNOSIA_COPY = {
     acDummyPrompt: 'Tarn-Auswahl (hat keine Wirkung — täuscht Geräusche vor):',
     engineerNightPrompt: 'Schau dir heimlich die Karte von 1 aktivem Spieler an.',
     doctorNightPrompt: 'Prüfe geheim auf deinem Handy, ob die in den Kälteschlaf geschickte Person Mensch oder Gnosia war.',
+    guardDutyZeroPrompt: 'Pflicht in Nacht 0: Erkennt euren Wachdienst-Partner und meldet in der ersten Nacht / direkt zu Beginn, dass ihr Wachdienst seid — nur so könnt ihr euch als sichere Menschen bestätigen!',
     gnosiaZeroPrompt: 'Öffnet eure Augen und erkennt eure Gnosia-Partner. In Nacht 0 gibt es noch keinen Angriff.',
     phantomZeroPrompt: 'Merke dir deine geheime Rolle für diese gesamte Runde!',
     morningEliminated: (name: string) => `${name} wurde letzte Nacht von den Gnosia eliminiert!`,
@@ -358,6 +407,7 @@ export const GNOSIA_COPY = {
     acDummyPrompt: 'Cover selection (no effect — hides audio/timing cues):',
     engineerNightPrompt: 'Secretly inspect 1 active player’s physical card.',
     doctorNightPrompt: 'Secretly check on your phone whether the person put into Cold Sleep was Human or Gnosia.',
+    guardDutyZeroPrompt: 'Mandatory on Night 0: Recognize your Guard Duty partner and declare yourselves as Guard Duty right away so you can vouch for each other as guaranteed Humans!',
     gnosiaZeroPrompt: 'Open your eyes and recognize your fellow Gnosia. No attack happens on Night 0.',
     phantomZeroPrompt: 'Memorize your secret role for this entire round!',
     morningEliminated: (name: string) => `${name} was eliminated by the Gnosia overnight!`,

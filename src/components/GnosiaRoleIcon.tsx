@@ -8,6 +8,7 @@ export type GnosiaIconRole =
   | 'engineer'
   | 'doctor'
   | 'guardian_angel'
+  | 'guard_duty'
   | 'ac_follower'
   | 'unknown';
 
@@ -23,6 +24,8 @@ export function mapCardSelectionToGnosiaIcon(
       return 'doctor';
     case 'guardian_angel':
       return 'guardian_angel';
+    case 'guard_duty':
+      return 'guard_duty';
     case 'ac_follower':
       return 'ac_follower';
     case 'villager':
@@ -63,6 +66,11 @@ const ROLE_META: Record<GnosiaIconRole, GnosiaRoleIconMeta> = {
     color: '#F6A623',
     glow: 'rgba(246, 166, 35, 0.32)',
     label: { de: 'Schutzengel', en: 'Guardian Angel' },
+  },
+  guard_duty: {
+    color: '#38C946',
+    glow: 'rgba(56, 201, 70, 0.34)',
+    label: { de: 'Wachdienst', en: 'Guard Duty' },
   },
   ac_follower: {
     color: '#C20A7E',
@@ -215,6 +223,24 @@ export function GnosiaRoleIcon({
           <path d="M31 59 Q60 65 89 59" fill="none" stroke="#FFFFFF" strokeWidth="3.6" />
           {/* Warm Smile */}
           <path d="M47 73 Q60 84 73 73" fill="none" stroke="#FFFFFF" strokeWidth="4.4" />
+        </g>
+      )}
+
+      {/* 5b. GUARD DUTY — Vibrant Green crew head with signature double hair tuft */}
+      {role === 'guard_duty' && (
+        <g stroke="#FFFFFF" strokeWidth="4.2" strokeLinejoin="round" strokeLinecap="round">
+          {/* Neck + Head + Small Ears + Twin Spiky Hair Tufts */}
+          <path
+            d="M46 95 L46 108 L74 108 L74 95 C85 90 92 78 93 66 C99 66 101 55 95 52 C95 36 88 23 77 18 C75 11 69 9 63 15 C56 8 46 10 44 20 C33 25 25 37 25 52 C19 55 21 66 27 66 C28 78 35 90 46 95 Z"
+            fill="#38C946"
+          />
+          {/* Forehead Hair Bang Curve */}
+          <path d="M43 22 C49 34 62 35 67 23" fill="none" stroke="#FFFFFF" strokeWidth="3.8" />
+          {/* Eyes */}
+          <rect x="42" y="55" width="6.5" height="10" rx="3.2" fill="#FFFFFF" stroke="none" />
+          <rect x="71.5" y="55" width="6.5" height="10" rx="3.2" fill="#FFFFFF" stroke="none" />
+          {/* Confident Smile */}
+          <path d="M47 77 Q60 88 73 77" fill="none" stroke="#FFFFFF" strokeWidth="4.5" />
         </g>
       )}
 
