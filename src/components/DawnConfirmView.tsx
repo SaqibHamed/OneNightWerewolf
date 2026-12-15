@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { UI_COPY } from '../data/gameData';
 import { Language } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
+import { tr } from '../utils/i18n';
 
 interface DawnConfirmViewProps {
   lang: Language;
@@ -20,9 +21,14 @@ export function DawnConfirmView({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       audioEngine.speak(
-        lang === 'de'
-          ? 'Der Morgen graut. Alle Spieler öffnen jetzt ihre Augen!'
-          : 'Dawn breaks over the village. Everyone, open your eyes now!',
+        tr(lang, {
+          de: 'Der Morgen graut. Alle Spieler öffnen jetzt ihre Augen!',
+          en: 'Dawn breaks over the village. Everyone, open your eyes now!',
+          fr: 'L’aube se lève sur le village. Tous les joueurs ouvrent les yeux !',
+          ja: '夜が明けました。全員目を開けてください！',
+          it: 'Sorge l’alba sul villaggio. Tutti i giocatori aprano gli occhi!',
+          es: 'Amanece en la aldea. ¡Todos los jugadores abran los ojos ahora!',
+        }),
         lang,
         soundEnabled
       );
@@ -50,9 +56,14 @@ export function DawnConfirmView({
         </p>
 
         <p className="mx-auto mt-4 max-w-2xl text-xl leading-relaxed text-[#B6C0D2] sm:text-2xl">
-          {lang === 'de'
-            ? 'Niemand darf jetzt Karten ansehen — auch nicht die eigene.'
-            : 'No one may view any card — not even their own.'}
+          {tr(lang, {
+            de: 'Niemand darf jetzt Karten ansehen — auch nicht die eigene.',
+            en: 'No one may view any card — not even their own.',
+            fr: 'Personne ne peut regarder de carte — pas même la sienne.',
+            ja: '誰もカードを見ないでください — 自分のカードも含めて禁止です。',
+            it: 'Nessuno può guardare alcuna carta — nemmeno la propria.',
+            es: 'Nadie puede mirar ninguna carta — ni siquiera la propia.',
+          })}
         </p>
 
         <div className="mt-10 flex justify-center">

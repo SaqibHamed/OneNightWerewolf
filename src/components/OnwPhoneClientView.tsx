@@ -2,7 +2,6 @@ import {
   Check,
   Eye,
   EyeOff,
-  Globe,
   Moon,
   RefreshCw,
   ShieldCheck,
@@ -12,7 +11,7 @@ import {
   Users,
   Vote,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { OUTCOME_CONTENT, ROLES } from '../data/gameData';
 import { getOrCreateDeviceId } from '../services/gnosiaRoomService';
 import {
@@ -30,12 +29,15 @@ import {
   subscribeOnwVotes,
 } from '../services/onwRoomService';
 import { Language, RoleId } from '../types/game';
+import { tr } from '../utils/i18n';
+import { LanguageDropdown } from './LanguageDropdown';
+import { OnwPixelSkyBackdrop } from './OnwPixelSkyBackdrop';
 import { RoleCardArt } from './RoleCardArt';
 
 interface OnwPhoneClientViewProps {
   roomId: string;
   lang: Language;
-  onToggleLang: () => void;
+  onSelectLang: (lang: Language) => void;
 }
 
 type SeerInspection =
@@ -45,7 +47,7 @@ type SeerInspection =
 export function OnwPhoneClientView({
   roomId,
   lang,
-  onToggleLang,
+  onSelectLang,
 }: OnwPhoneClientViewProps) {
   const [room, setRoom] = useState<OnwRoomDoc | null>(null);
   const [roomLoading, setRoomLoading] = useState(true);
@@ -61,6 +63,11 @@ export function OnwPhoneClientView({
   const [hideRole, setHideRole] = useState(false);
   const [seerInspection, setSeerInspection] = useState<SeerInspection | null>(null);
   const [thiefActedRound, setThiefActedRound] = useState<number>(0);
+  const [phoneSkyResetNonce, setPhoneSkyResetNonce] = useState(0);
+  const [phoneFadeMounted, setPhoneFadeMounted] = useState(false);
+  const [phoneFadeVisible, setPhoneFadeVisible] = useState(false);
+  const prevPhoneSkyRef = useRef(0);
+  const phoneFadeTimersRef = useRef<number[]>([]);
 
   const deviceId = useMemo(() => getOrCreateDeviceId(), []);
   const roomExists = Boolean(room);
@@ -77,9 +84,14 @@ export function OnwPhoneClientView({
       },
       () => {
         setRoomError(
-          lang === 'de'
-            ? 'Verbindung zur Spielrunde fehlgeschlagen. Bitte Seite neu laden.'
-            : 'Failed to connect to the game room. Please reload the page.'
+          tr(lang, {
+            de: 'Verbindung zur Spielrunde fehlgeschlagen. Bitte Seite neu laden.',
+            en: 'Failed to connect to the game room. Please reload the page.',
+            fr: 'Échec de connexion à la partie. Veuillez recharger la page.',
+            ja: 'ルームへの接続に失敗しました。ページを再読み込みしてください。',
+            it: 'Connessione alla partita non riuscita. Ricarica la pagina.',
+            es: 'Error al conectar con la partida. Recarga la página.',
+          })
         );
         setRoomLoading(false);
       }
@@ -186,21 +198,36 @@ export function OnwPhoneClientView({
       const code = err instanceof Error ? err.message : '';
       if (code === 'ROOM_FULL') {
         setErrorMsg(
-          lang === 'de'
-            ? 'Diese Runde ist bereits voll.'
-            : 'This room is already full.'
+          tr(lang, {
+            de: 'Diese Runde ist bereits voll.',
+            en: 'This room is already full.',
+            fr: 'Cette salle est déjà complète.',
+            ja: 'このルームはすでに満員です。',
+            it: 'Questa stanza è già piena.',
+            es: 'Esta sala ya está llena.',
+          })
         );
       } else if (code === 'ROOM_NOT_FOUND') {
         setErrorMsg(
-          lang === 'de'
-            ? 'Runde wurde nicht gefunden.'
-            : 'Room not found.'
+          tr(lang, {
+            de: 'Runde wurde nicht gefunden.',
+            en: 'Room not found.',
+            fr: 'Salle introuvable.',
+            ja: 'ルームが見つかりませんでした。',
+            it: 'Stanza non trovata.',
+            es: 'Sala no encontrada.',
+          })
         );
       } else {
         setErrorMsg(
-          lang === 'de'
-            ? 'Beitritt fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.'
-            : 'Failed to join. Please reload the page and try again.'
+          tr(lang, {
+            de: 'Beitritt fehlgeschlagen. Bitte lade die Seite neu und versuche es erneut.',
+            en: 'Failed to join. Please reload the page and try again.',
+            fr: 'Impossible de rejoindre. Rechargez la page et réessayez.',
+            ja: '参加に失敗しました。ページを再読み込みしてもう一度お試しください。',
+            it: 'Accesso non riuscito. Ricarica la pagina e riprova.',
+            es: 'No se pudo unir. Recarga la página e inténtalo de nuevo.',
+          })
         );
       }
     } finally {
@@ -216,9 +243,14 @@ export function OnwPhoneClientView({
       await markOnwPlayerReady(roomId, myPlayer.slotId, true);
     } catch {
       setErrorMsg(
-        lang === 'de'
-          ? 'Konnte Status nicht speichern.'
-          : 'Could not save ready status.'
+        tr(lang, {
+          de: 'Konnte Status nicht speichern.',
+          en: 'Could not save ready status.',
+          fr: 'Impossible d’enregistrer le statut.',
+          ja: '準備ステータスを保存できませんでした。',
+          it: 'Impossibile salvare lo stato.',
+          es: 'No se pudo guardar el estado.',
+        })
       );
     } finally {
       setActionBusy(false);
@@ -270,9 +302,14 @@ export function OnwPhoneClientView({
       setThiefActedRound(room.roundNumber);
     } catch {
       setErrorMsg(
-        lang === 'de'
-          ? 'Tausch konnte nicht gespeichert werden. Bitte erneut tippen.'
-          : 'Swap could not be saved. Please tap again.'
+        tr(lang, {
+          de: 'Tausch konnte nicht gespeichert werden. Bitte erneut tippen.',
+          en: 'Swap could not be saved. Please tap again.',
+          fr: 'Impossible d’enregistrer l’échange. Appuyez à nouveau.',
+          ja: '交換を保存できませんでした。もう一度タップしてください。',
+          it: 'Impossibile salvare lo scambio. Tocca di nuovo.',
+          es: 'No se pudo guardar el intercambio. Pulsa de nuevo.',
+        })
       );
     } finally {
       setActionBusy(false);
@@ -287,9 +324,14 @@ export function OnwPhoneClientView({
       await castOnwVote(roomId, room.roundNumber, myPlayer.slotId, targetSlotId);
     } catch {
       setErrorMsg(
-        lang === 'de'
-          ? 'Stimme konnte nicht gesendet werden. Bitte Seite neu laden.'
-          : 'Vote could not be sent. Please reload the page.'
+        tr(lang, {
+          de: 'Stimme konnte nicht gesendet werden. Bitte Seite neu laden.',
+          en: 'Vote could not be sent. Please reload the page.',
+          fr: 'Impossible d’envoyer le vote. Veuillez recharger la page.',
+          ja: '投票を送信できませんでした。ページを再読み込みしてください。',
+          it: 'Impossibile inviare il voto. Ricarica la pagina.',
+          es: 'No se pudo enviar el voto. Recarga la página.',
+        })
       );
     } finally {
       setActionBusy(false);
@@ -298,16 +340,21 @@ export function OnwPhoneClientView({
 
   const headerBar = (
     <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 pb-4">
-      <div className="min-w-0">
-        <p className="font-display text-lg font-bold text-[#D6B26E]">
+      <div className="min-w-0 drop-shadow-[0_2px_0_rgba(7,12,30,0.9)]">
+        <p className="font-display text-lg font-bold text-[#FDE68A]">
           One Night Werewolf
         </p>
-        <p className="truncate text-xs text-[#9AA6BC]">
+        <p className="truncate text-xs font-medium text-[#E2EEF9]">
           {myPlayer
             ? `${myPlayer.name} · #${myPlayer.slotId}`
-            : lang === 'de'
-            ? 'Digitalmodus · Handy'
-            : 'Digital Mode · Phone'}
+            : tr(lang, {
+                de: 'Digitalmodus · Handy',
+                en: 'Digital Mode · Phone',
+                fr: 'Mode numérique · Téléphone',
+                ja: 'デジタルモード・スマホ',
+                it: 'Modalità digitale · Telefono',
+                es: 'Modo digital · Teléfono',
+              })}
         </p>
       </div>
 
@@ -316,20 +363,34 @@ export function OnwPhoneClientView({
           type="button"
           onClick={() => window.location.reload()}
           className="pixel-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#E2DDD2]"
-          title={lang === 'de' ? 'Neu laden' : 'Reload'}
+          title={tr(lang, {
+            de: 'Neu laden',
+            en: 'Reload',
+            fr: 'Recharger',
+            ja: '再読み込み',
+            it: 'Ricarica',
+            es: 'Recargar',
+          })}
         >
           <RefreshCw className="h-3.5 w-3.5 text-[#D6B26E]" aria-hidden="true" />
-          <span>{lang === 'de' ? 'Neu laden' : 'Reload'}</span>
+          <span>
+            {tr(lang, {
+              de: 'Neu laden',
+              en: 'Reload',
+              fr: 'Recharger',
+              ja: '再読み込み',
+              it: 'Ricarica',
+              es: 'Recargar',
+            })}
+          </span>
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleLang}
-          className="pixel-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#F3EFE6]"
-        >
-          <Globe className="h-3.5 w-3.5 text-[#D6B26E]" aria-hidden="true" />
-          <span>{lang.toUpperCase()}</span>
-        </button>
+        <LanguageDropdown
+          lang={lang}
+          onSelectLang={onSelectLang}
+          variant="compact"
+          tone="onw"
+        />
       </div>
     </header>
   );
@@ -337,22 +398,102 @@ export function OnwPhoneClientView({
   const reloadNotice = (
     <div className="mb-4 flex items-center justify-between gap-2 border border-[#D6B26E]/30 bg-[#121928] px-3.5 py-2 text-xs text-[#B6C0D2]">
       <span>
-        {lang === 'de'
-          ? 'Tipp: Falls sich die Ansicht nicht aktualisiert, lade die Seite kurz neu.'
-          : 'Tip: If the screen stops updating, tap Reload.'}
+        {tr(lang, {
+          de: 'Tipp: Falls sich die Ansicht nicht aktualisiert, lade die Seite kurz neu.',
+          en: 'Tip: If the screen stops updating, tap Reload.',
+          fr: 'Astuce : si l’écran ne se met plus à jour, appuyez sur Recharger.',
+          ja: 'ヒント：画面が更新されない場合は「再読み込み」をタップしてください。',
+          it: 'Suggerimento: se la schermata non si aggiorna, tocca Ricarica.',
+          es: 'Consejo: si la pantalla deja de actualizarse, pulsa Recargar.',
+        })}
       </span>
     </div>
   );
 
+  const phoneSkyProgress = useMemo(() => {
+    if (!room) return 0;
+    if (room.phase === 'LOBBY' || room.phase === 'DEALT') return 0;
+    if (room.phase === 'NIGHT') {
+      switch (room.nightStep) {
+        case 'NIGHT_FALL':
+          return 0.08;
+        case 'FORTUNE_TELLER':
+          return 0.22;
+        case 'WEREWOLF':
+          return 0.36;
+        case 'PHANTOM_THIEF':
+          return 0.5;
+        default:
+          return 0.54;
+      }
+    }
+    if (room.phase === 'DAWN') return 0.64;
+    if (room.phase === 'DAY') return 0.8;
+    // VOTING & SUMMARY -> first light / beginning of sunrise
+    return 1.0;
+  }, [room]);
+
+  useEffect(() => {
+    const prev = prevPhoneSkyRef.current;
+    prevPhoneSkyRef.current = phoneSkyProgress;
+
+    if (prev >= 0.45 && phoneSkyProgress === 0) {
+      phoneFadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      phoneFadeTimersRef.current = [];
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReducedMotion) {
+        setPhoneSkyResetNonce((n) => n + 1);
+        return;
+      }
+
+      setPhoneFadeMounted(true);
+      const t1 = window.setTimeout(() => setPhoneFadeVisible(true), 16);
+      const t2 = window.setTimeout(() => setPhoneSkyResetNonce((n) => n + 1), 280);
+      const t3 = window.setTimeout(() => setPhoneFadeVisible(false), 380);
+      const t4 = window.setTimeout(() => setPhoneFadeMounted(false), 720);
+      phoneFadeTimersRef.current = [t1, t2, t3, t4];
+    }
+  }, [phoneSkyProgress]);
+
+  useEffect(() => {
+    return () => {
+      phoneFadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      phoneFadeTimersRef.current = [];
+    };
+  }, []);
+
+  const phoneFadeOverlay = phoneFadeMounted ? (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none fixed inset-0 z-[100] bg-black transition-opacity duration-300 ease-in-out ${
+        phoneFadeVisible ? 'opacity-100' : 'opacity-0'
+      }`}
+    />
+  ) : null;
+
   if (roomLoading) {
     return (
-      <div className="min-h-[100dvh] bg-[#090D16] px-4 py-6 text-[#F3EFE6]">
-        {headerBar}
-        <div className="pixel-box pixel-box-gold mx-auto mt-10 max-w-md p-8 text-center">
-          <Moon className="mx-auto h-10 w-10 animate-pulse text-[#D6B26E]" aria-hidden="true" />
-          <p className="mt-4 font-display text-xl text-[#F3EFE6]">
-            {lang === 'de' ? 'Verbinde mit Spielrunde…' : 'Connecting to room…'}
-          </p>
+      <div className="relative min-h-[100dvh] bg-[#070C1E] px-4 py-6 text-[#F3EFE6]">
+        <OnwPixelSkyBackdrop skyProgress={0} />
+        <div className="relative z-10">
+          {headerBar}
+          <div className="pixel-box pixel-box-gold mx-auto mt-10 max-w-md p-8 text-center">
+            <Moon className="mx-auto h-10 w-10 animate-pulse text-[#D6B26E]" aria-hidden="true" />
+            <p className="mt-4 font-display text-xl text-[#F3EFE6]">
+              {tr(lang, {
+                de: 'Verbinde mit Spielrunde…',
+                en: 'Connecting to room…',
+                fr: 'Connexion à la partie…',
+                ja: 'ルームに接続中…',
+                it: 'Connessione alla partita…',
+                es: 'Conectando a la sala…',
+              })}
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -360,27 +501,51 @@ export function OnwPhoneClientView({
 
   if (roomError || !room) {
     return (
-      <div className="min-h-[100dvh] bg-[#090D16] px-4 py-6 text-[#F3EFE6]">
-        {headerBar}
-        <div className="pixel-box pixel-box-crimson mx-auto mt-8 max-w-md p-7 text-center">
-          <Skull className="mx-auto h-10 w-10 text-[#C93B34]" aria-hidden="true" />
-          <h1 className="mt-3 font-display text-2xl text-[#F3EFE6]">
-            {lang === 'de' ? 'Runde nicht gefunden' : 'Room Not Found'}
-          </h1>
-          <p className="mt-2 text-sm text-[#B6C0D2]">
-            {roomError ??
-              (lang === 'de'
-                ? 'Bitte scanne den aktuellen QR-Code auf dem Hauptgerät erneut.'
-                : 'Please scan the latest QR code on the main device.')}
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="pixel-btn pixel-btn-primary mt-5 inline-flex items-center gap-2 px-6 py-3 font-display text-base"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>{lang === 'de' ? 'Seite neu laden' : 'Reload Page'}</span>
-          </button>
+      <div className="relative min-h-[100dvh] bg-[#070C1E] px-4 py-6 text-[#F3EFE6]">
+        <OnwPixelSkyBackdrop skyProgress={0} />
+        <div className="relative z-10">
+          {headerBar}
+          <div className="pixel-box pixel-box-crimson mx-auto mt-8 max-w-md p-7 text-center">
+            <Skull className="mx-auto h-10 w-10 text-[#C93B34]" aria-hidden="true" />
+            <h1 className="mt-3 font-display text-2xl text-[#F3EFE6]">
+              {tr(lang, {
+                de: 'Runde nicht gefunden',
+                en: 'Room Not Found',
+                fr: 'Partie introuvable',
+                ja: 'ルームが見つかりません',
+                it: 'Partita non trovata',
+                es: 'Sala no encontrada',
+              })}
+            </h1>
+            <p className="mt-2 text-sm text-[#B6C0D2]">
+              {roomError ??
+                tr(lang, {
+                  de: 'Bitte scanne den aktuellen QR-Code auf dem Hauptgerät erneut.',
+                  en: 'Please scan the latest QR code on the main device.',
+                  fr: 'Veuillez rescanner le QR code actuel sur l’appareil principal.',
+                  ja: 'メイン端末に表示された最新のQRコードをもう一度スキャンしてください。',
+                  it: 'Scansiona nuovamente il codice QR attuale sul dispositivo principale.',
+                  es: 'Vuelve a escanear el código QR actual en el dispositivo principal.',
+                })}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="pixel-btn pixel-btn-primary mt-5 inline-flex items-center gap-2 px-6 py-3 font-display text-base"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {tr(lang, {
+                  de: 'Seite neu laden',
+                  en: 'Reload Page',
+                  fr: 'Recharger la page',
+                  ja: 'ページを再読み込み',
+                  it: 'Ricarica pagina',
+                  es: 'Recargar página',
+                })}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -389,62 +554,101 @@ export function OnwPhoneClientView({
   // STEP 1: JOIN ROOM WITH PLAYER NAME
   if (!myPlayer) {
     return (
-      <div className="min-h-[100dvh] bg-[#090D16] px-4 py-6 text-[#F3EFE6]">
-        {headerBar}
-        <main className="mx-auto max-w-md">
-          {reloadNotice}
-          <section className="pixel-box pixel-box-gold p-6">
-            <h1 className="font-display text-2xl font-bold text-[#F3EFE6]">
-              {lang === 'de' ? 'Runde beitreten' : 'Join Round'}
-            </h1>
-            <p className="mt-2 text-sm text-[#B6C0D2]">
-              {lang === 'de'
-                ? `Digitalmodus (${players.length} verbunden · max. ${room.playerCount}). Gib deinen Spielernamen ein — deine geheime Rolle wird automatisch zugelost, sobald alle bereit sind.`
-                : `Digital Mode (${players.length} joined · max ${room.playerCount}). Enter your name — your secret role will be dealt automatically once everyone is ready.`}
-            </p>
+      <div className="relative min-h-[100dvh] bg-[#070C1E] px-4 py-6 text-[#F3EFE6]">
+        <OnwPixelSkyBackdrop skyProgress={phoneSkyProgress} />
+        <div className="relative z-10">
+          {headerBar}
+          <main className="mx-auto max-w-md">
+            {reloadNotice}
+            <section className="pixel-box pixel-box-gold p-6">
+              <h1 className="font-display text-2xl font-bold text-[#F3EFE6]">
+                {tr(lang, {
+                  de: 'Runde beitreten',
+                  en: 'Join Round',
+                  fr: 'Rejoindre la manche',
+                  ja: 'ラウンドに参加',
+                  it: 'Unisciti al round',
+                  es: 'Unirse a la ronda',
+                })}
+              </h1>
+              <p className="mt-2 text-sm text-[#B6C0D2]">
+                {tr(lang, {
+                  de: `Digitalmodus (${players.length} verbunden · max. ${room.playerCount}). Gib deinen Spielernamen ein — deine geheime Rolle wird automatisch zugelost, sobald alle bereit sind.`,
+                  en: `Digital Mode (${players.length} joined · max ${room.playerCount}). Enter your name — your secret role will be dealt automatically once everyone is ready.`,
+                  fr: `Mode numérique (${players.length} connectés · max ${room.playerCount}). Saisissez votre nom — votre rôle secret sera distribué automatiquement dès que tout le monde sera prêt.`,
+                  ja: `デジタルモード（${players.length}人参加・最大${room.playerCount}人）。名前を入力すると、全員が揃い次第あなたの役職が自動で配られます。`,
+                  it: `Modalità digitale (${players.length} connessi · max ${room.playerCount}). Inserisci il tuo nome — il tuo ruolo segreto verrà assegnato automaticamente appena tutti sono pronti.`,
+                  es: `Modo digital (${players.length} unidos · máx. ${room.playerCount}). Introduce tu nombre — tu rol secreto se repartirá automáticamente cuando todos estén listos.`,
+                })}
+              </p>
 
-            <form onSubmit={handleJoin} className="mt-5 space-y-4">
-              <div>
-                <label
-                  htmlFor="onw-player-name"
-                  className="block text-sm font-bold text-[#D6B26E]"
+              <form onSubmit={handleJoin} className="mt-5 space-y-4">
+                <div>
+                  <label
+                    htmlFor="onw-player-name"
+                    className="block text-sm font-bold text-[#D6B26E]"
+                  >
+                    {tr(lang, {
+                      de: 'Dein Spielername',
+                      en: 'Your Player Name',
+                      fr: 'Votre nom de joueur',
+                      ja: 'プレイヤー名',
+                      it: 'Il tuo nome giocatore',
+                      es: 'Tu nombre de jugador',
+                    })}
+                  </label>
+                  <input
+                    id="onw-player-name"
+                    type="text"
+                    maxLength={30}
+                    required
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder={tr(lang, {
+                      de: 'z. B. Lukas',
+                      en: 'e.g. Alex',
+                      fr: 'ex. Lucas',
+                      ja: '例：ユウキ',
+                      it: 'es. Marco',
+                      es: 'ej. Sofía',
+                    })}
+                    className="mt-2 w-full border-2 border-[#D6B26E]/45 bg-[#0E1422] px-4 py-3 text-lg font-semibold text-[#F3EFE6] outline-none focus:border-[#D6B26E]"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <p className="border border-[#C93B34] bg-[#C93B34]/15 px-3 py-2 text-sm font-semibold text-[#F2726B]">
+                    {errorMsg}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={joining || !nameInput.trim()}
+                  className="pixel-btn pixel-btn-primary w-full py-3.5 font-display text-lg font-bold"
                 >
-                  {lang === 'de' ? 'Dein Spielername' : 'Your Player Name'}
-                </label>
-                <input
-                  id="onw-player-name"
-                  type="text"
-                  maxLength={30}
-                  required
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder={lang === 'de' ? 'z. B. Lukas' : 'e.g. Alex'}
-                  className="mt-2 w-full border-2 border-[#D6B26E]/45 bg-[#0E1422] px-4 py-3 text-lg font-semibold text-[#F3EFE6] outline-none focus:border-[#D6B26E]"
-                />
-              </div>
-
-              {errorMsg && (
-                <p className="border border-[#C93B34] bg-[#C93B34]/15 px-3 py-2 text-sm font-semibold text-[#F2726B]">
-                  {errorMsg}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={joining || !nameInput.trim()}
-                className="pixel-btn pixel-btn-primary w-full py-3.5 font-display text-lg font-bold"
-              >
-                {joining
-                  ? lang === 'de'
-                    ? 'Trete bei…'
-                    : 'Joining…'
-                  : lang === 'de'
-                  ? 'Jetzt beitreten'
-                  : 'Join Game'}
-              </button>
-            </form>
-          </section>
-        </main>
+                  {joining
+                    ? tr(lang, {
+                        de: 'Trete bei…',
+                        en: 'Joining…',
+                        fr: 'Connexion…',
+                        ja: '参加中…',
+                        it: 'Accesso…',
+                        es: 'Uniéndose…',
+                      })
+                    : tr(lang, {
+                        de: 'Jetzt beitreten',
+                        en: 'Join Game',
+                        fr: 'Rejoindre',
+                        ja: '参加する',
+                        it: 'Unisciti',
+                        es: 'Unirse ahora',
+                      })}
+                </button>
+              </form>
+            </section>
+          </main>
+        </div>
       </div>
     );
   }
@@ -469,7 +673,10 @@ export function OnwPhoneClientView({
     room.thiefActorSlotId === myPlayer.slotId || thiefActedRound === room.roundNumber;
 
   return (
-    <div className="min-h-[100dvh] bg-[#090D16] px-4 py-6 text-[#F3EFE6]">
+    <div className="relative min-h-[100dvh] bg-[#070C1E] px-4 py-6 text-[#F3EFE6]">
+      <OnwPixelSkyBackdrop skyProgress={phoneSkyProgress} resetNonce={phoneSkyResetNonce} />
+      {phoneFadeOverlay}
+      <div className="relative z-10">
       {headerBar}
 
       <main className="mx-auto max-w-md space-y-4">
@@ -1058,6 +1265,7 @@ export function OnwPhoneClientView({
           </div>
         </section>
       </main>
+      </div>
     </div>
   );
 }

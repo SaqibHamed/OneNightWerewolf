@@ -1,5 +1,6 @@
 import { UI_COPY } from '../data/gameData';
 import { Language } from '../types/game';
+import { tr } from '../utils/i18n';
 
 interface CardLayoutDiagramProps {
   playerCount: number;
@@ -28,11 +29,14 @@ export function CardLayoutDiagram({ playerCount, lang, compact = false }: CardLa
           viewBox="0 0 360 316"
           className="h-auto w-full"
           role="img"
-          aria-label={
-            lang === 'de'
-              ? `Kartenlayout für ${playerCount} Spieler und 2 Karten in der Mitte`
-              : `Card layout for ${playerCount} players and 2 center cards`
-          }
+          aria-label={tr(lang, {
+            de: `Kartenlayout für ${playerCount} Spieler und 2 Karten in der Mitte`,
+            en: `Card layout for ${playerCount} players and 2 center cards`,
+            fr: `Disposition des cartes pour ${playerCount} joueurs et 2 cartes au centre`,
+            ja: `${playerCount}人＋中央カード2枚の配置図`,
+            it: `Disposizione delle carte per ${playerCount} giocatori e 2 carte al centro`,
+            es: `Disposición de cartas para ${playerCount} jugadores y 2 cartas en el centro`,
+          })}
         >
           {/* Stepped-corner inner table surface */}
           <polygon
@@ -91,7 +95,14 @@ export function CardLayoutDiagram({ playerCount, lang, compact = false }: CardLa
             fontWeight="700"
             fontFamily="DotGothic16, monospace"
           >
-            {lang === 'de' ? '2 MITTE' : '2 CENTER'}
+            {tr(lang, {
+              de: '2 MITTE',
+              en: '2 CENTER',
+              fr: '2 CENTRE',
+              ja: '中央2枚',
+              it: '2 CENTRO',
+              es: '2 CENTRO',
+            })}
           </text>
 
           {/* Player cards around the table */}
@@ -132,7 +143,17 @@ export function CardLayoutDiagram({ playerCount, lang, compact = false }: CardLa
         </div>
         <div className="flex items-center gap-2.5">
           <span className="inline-block h-4 w-3 border-2 border-[#D6B26E] bg-[#1E2B44]" aria-hidden="true" />
-          <span>2× {lang === 'de' ? 'Mitte' : 'Center'}</span>
+          <span>
+            2×{' '}
+            {tr(lang, {
+              de: 'Mitte',
+              en: 'Center',
+              fr: 'Centre',
+              ja: '中央',
+              it: 'Centro',
+              es: 'Centro',
+            })}
+          </span>
         </div>
       </div>
     </div>

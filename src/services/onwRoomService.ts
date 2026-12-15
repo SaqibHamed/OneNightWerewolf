@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Language, OutcomeType, RoleId } from '../types/game';
+import { tr } from '../utils/i18n';
 import {
   getOrCreateDeviceId,
   randomToken,
@@ -373,7 +374,14 @@ export function computeOnwEvaluation(
     finalRoles[room.thiefSwapSlotId] = tmp;
   }
 
-  const peacefulLabel = lang === 'de' ? 'Friedliches Dorf (Niemand)' : 'Peaceful Village (No One)';
+  const peacefulLabel = tr(lang, {
+    de: 'Friedliches Dorf (Niemand)',
+    en: 'Peaceful Village (No One)',
+    fr: 'Village Paisible (Personne)',
+    ja: '平和村（誰も選ばない）',
+    it: 'Villaggio Pacifico (Nessuno)',
+    es: 'Aldea Pacífica (Nadie)',
+  });
   const roundVotes = votes.filter((v) => v.roundNumber === room.roundNumber);
 
   const voteDetails: OnwVoteDetail[] = roundVotes

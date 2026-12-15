@@ -1,6 +1,7 @@
 import { Check, Copy, QrCode, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Language } from '../types/game';
+import { tr } from '../utils/i18n';
 
 interface QrZoomModalProps {
   open: boolean;
@@ -57,7 +58,14 @@ export function QrZoomModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={lang === 'de' ? 'Vergrößerter QR-Code' : 'Enlarged QR Code'}
+      aria-label={tr(lang, {
+        de: 'Vergrößerter QR-Code',
+        en: 'Enlarged QR Code',
+        fr: 'QR Code agrandi',
+        ja: '拡大QRコード',
+        it: 'QR Code ingrandito',
+        es: 'Código QR ampliado',
+      })}
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-6"
     >
@@ -70,7 +78,14 @@ export function QrZoomModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label={lang === 'de' ? 'Schließen' : 'Close'}
+          aria-label={tr(lang, {
+            de: 'Schließen',
+            en: 'Close',
+            fr: 'Fermer',
+            ja: '閉じる',
+            it: 'Chiudi',
+            es: 'Cerrar',
+          })}
           className="pixel-btn absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center p-0"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -85,7 +100,16 @@ export function QrZoomModal({
             className={`h-6 w-6 ${isGnosia ? 'text-[#0284C7]' : 'text-[#D6B26E]'}`}
             aria-hidden="true"
           />
-          <span>{lang === 'de' ? 'Per Handy beitreten' : 'Join on Phone'}</span>
+          <span>
+            {tr(lang, {
+              de: 'Per Handy beitreten',
+              en: 'Join on Phone',
+              fr: 'Rejoindre sur mobile',
+              ja: 'スマホで参加',
+              it: 'Unisciti da telefono',
+              es: 'Unirse desde el móvil',
+            })}
+          </span>
         </div>
 
         <div
@@ -95,7 +119,14 @@ export function QrZoomModal({
         >
           <img
             src={qrDataUrl}
-            alt={lang === 'de' ? 'Vergrößerter Beitritts-QR-Code' : 'Enlarged Join QR Code'}
+            alt={tr(lang, {
+              de: 'Vergrößerter Beitritts-QR-Code',
+              en: 'Enlarged Join QR Code',
+              fr: 'QR Code de participation agrandi',
+              ja: '参加用QRコード（拡大）',
+              it: 'QR Code di accesso ingrandito',
+              es: 'Código QR de acceso ampliado',
+            })}
             className="h-[min(72vw,380px)] w-[min(72vw,380px)] object-contain"
           />
         </div>
@@ -107,7 +138,14 @@ export function QrZoomModal({
                 isGnosia ? 'text-[#475569]' : 'text-[#D6B26E]'
               }`}
             >
-              {lang === 'de' ? 'Beitritts-URL' : 'Join URL'}
+              {tr(lang, {
+                de: 'Beitritts-URL',
+                en: 'Join URL',
+                fr: 'Lien de participation',
+                ja: '参加URL',
+                it: 'Link di accesso',
+                es: 'Enlace de acceso',
+              })}
             </div>
 
             <div
@@ -130,12 +168,30 @@ export function QrZoomModal({
               {copied ? (
                 <>
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>{lang === 'de' ? 'Beitritts-URL kopiert!' : 'Join URL copied!'}</span>
+                  <span>
+                    {tr(lang, {
+                      de: 'Beitritts-URL kopiert!',
+                      en: 'Join URL copied!',
+                      fr: 'Lien copié !',
+                      ja: 'URLをコピーしました！',
+                      it: 'Link copiato!',
+                      es: '¡Enlace copiado!',
+                    })}
+                  </span>
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" aria-hidden="true" />
-                  <span>{lang === 'de' ? 'Beitritts-URL kopieren' : 'Copy Join URL'}</span>
+                  <span>
+                    {tr(lang, {
+                      de: 'Beitritts-URL kopieren',
+                      en: 'Copy Join URL',
+                      fr: 'Copier le lien',
+                      ja: '参加URLをコピー',
+                      it: 'Copia link',
+                      es: 'Copiar enlace',
+                    })}
+                  </span>
                 </>
               )}
             </button>

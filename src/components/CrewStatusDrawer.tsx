@@ -1,6 +1,7 @@
 import { ShieldCheck, Skull, Snowflake, Users, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { GnosiaCycleLogEntry, GnosiaPlayer, Language } from '../types/game';
+import { tr } from '../utils/i18n';
 
 interface CrewStatusDrawerProps {
   open: boolean;
@@ -32,12 +33,21 @@ export function CrewStatusDrawer({
   const coldSleep = players.filter((p) => p.status === 'COLD_SLEEP');
   const eliminated = players.filter((p) => p.status === 'ELIMINATED');
 
+  const drawerTitle = tr(lang, {
+    de: 'Crewstatus',
+    en: 'Crew Status',
+    fr: 'Statut de l’équipage',
+    ja: '乗員ステータス',
+    it: 'Stato equipaggio',
+    es: 'Estado de tripulación',
+  });
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-[#0B1E38]/45 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label={lang === 'de' ? 'Crewstatus' : 'Crew Status'}
+      aria-label={drawerTitle}
       onClick={onClose}
     >
       <div
@@ -49,13 +59,16 @@ export function CrewStatusDrawer({
           <div className="flex items-center gap-3">
             <Users className="h-6 w-6 text-[#0284C7]" aria-hidden="true" />
             <div>
-              <h2 className="font-display text-2xl font-bold text-[#0F2440]">
-                {lang === 'de' ? 'Crewstatus' : 'Crew Status'}
-              </h2>
+              <h2 className="font-display text-2xl font-bold text-[#0F2440]">{drawerTitle}</h2>
               <p className="text-sm font-medium text-[#47607E]">
-                {lang === 'de'
-                  ? `${alive.length} aktiv · ${coldSleep.length} Kälteschlaf · ${eliminated.length} getötet`
-                  : `${alive.length} active · ${coldSleep.length} Cold Sleep · ${eliminated.length} eliminated`}
+                {tr(lang, {
+                  de: `${alive.length} aktiv · ${coldSleep.length} Kälteschlaf · ${eliminated.length} getötet`,
+                  en: `${alive.length} active · ${coldSleep.length} Cold Sleep · ${eliminated.length} eliminated`,
+                  fr: `${alive.length} actifs · ${coldSleep.length} Sommeil Cryo · ${eliminated.length} éliminés`,
+                  ja: `生存 ${alive.length} · コールドスリープ ${coldSleep.length} · 消失 ${eliminated.length}`,
+                  it: `${alive.length} attivi · ${coldSleep.length} Criogenesi · ${eliminated.length} eliminati`,
+                  es: `${alive.length} activos · ${coldSleep.length} Sueño Crio · ${eliminated.length} eliminados`,
+                })}
               </p>
             </div>
           </div>
@@ -63,7 +76,14 @@ export function CrewStatusDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label={lang === 'de' ? 'Schließen' : 'Close'}
+            aria-label={tr(lang, {
+              de: 'Schließen',
+              en: 'Close',
+              fr: 'Fermer',
+              ja: '閉じる',
+              it: 'Chiudi',
+              es: 'Cerrar',
+            })}
             className="pixel-btn inline-flex h-11 w-11 items-center justify-center"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -77,12 +97,26 @@ export function CrewStatusDrawer({
             <h3 className="flex items-center gap-2.5 font-display text-xl font-bold text-[#0284C7]">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               <span>
-                {lang === 'de' ? `Aktiv (${alive.length})` : `Active (${alive.length})`}
+                {tr(lang, {
+                  de: `Aktiv (${alive.length})`,
+                  en: `Active (${alive.length})`,
+                  fr: `Actifs (${alive.length})`,
+                  ja: `生存 (${alive.length})`,
+                  it: `Attivi (${alive.length})`,
+                  es: `Activos (${alive.length})`,
+                })}
               </span>
             </h3>
             {alive.length === 0 ? (
               <p className="mt-3 text-base text-[#566C87]">
-                {lang === 'de' ? 'Keine aktiven Spieler.' : 'No active players.'}
+                {tr(lang, {
+                  de: 'Keine aktiven Spieler.',
+                  en: 'No active players.',
+                  fr: 'Aucun joueur actif.',
+                  ja: '生存しているプレイヤーはいません。',
+                  it: 'Nessun giocatore attivo.',
+                  es: 'No hay jugadores activos.',
+                })}
               </p>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2.5">
@@ -103,16 +137,26 @@ export function CrewStatusDrawer({
             <h3 className="flex items-center gap-2.5 font-display text-xl font-bold text-[#0369A1]">
               <Snowflake className="h-5 w-5" aria-hidden="true" />
               <span>
-                {lang === 'de'
-                  ? `Im Kälteschlaf (${coldSleep.length})`
-                  : `In Cold Sleep (${coldSleep.length})`}
+                {tr(lang, {
+                  de: `Im Kälteschlaf (${coldSleep.length})`,
+                  en: `In Cold Sleep (${coldSleep.length})`,
+                  fr: `En Sommeil Cryogénique (${coldSleep.length})`,
+                  ja: `コールドスリープ中 (${coldSleep.length})`,
+                  it: `In Criogenesi (${coldSleep.length})`,
+                  es: `En Sueño Criogénico (${coldSleep.length})`,
+                })}
               </span>
             </h3>
             {coldSleep.length === 0 ? (
               <p className="mt-3 text-base text-[#566C87]">
-                {lang === 'de'
-                  ? 'Bisher befindet sich niemand im Kälteschlaf.'
-                  : 'Nobody is in Cold Sleep yet.'}
+                {tr(lang, {
+                  de: 'Bisher befindet sich niemand im Kälteschlaf.',
+                  en: 'Nobody is in Cold Sleep yet.',
+                  fr: 'Personne n’est encore en Sommeil Cryogénique.',
+                  ja: 'まだ誰もコールドスリープに入っていません。',
+                  it: 'Nessuno è ancora in Criogenesi.',
+                  es: 'Nadie está en Sueño Criogénico todavía.',
+                })}
               </p>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2.5">
@@ -134,16 +178,26 @@ export function CrewStatusDrawer({
             <h3 className="flex items-center gap-2.5 font-display text-xl font-bold text-[#C93B34]">
               <Skull className="h-5 w-5" aria-hidden="true" />
               <span>
-                {lang === 'de'
-                  ? `Getötet / Eliminiert (${eliminated.length})`
-                  : `Killed / Eliminated (${eliminated.length})`}
+                {tr(lang, {
+                  de: `Getötet / Eliminiert (${eliminated.length})`,
+                  en: `Killed / Eliminated (${eliminated.length})`,
+                  fr: `Éliminés (${eliminated.length})`,
+                  ja: `消失 (${eliminated.length})`,
+                  it: `Eliminati (${eliminated.length})`,
+                  es: `Eliminados (${eliminated.length})`,
+                })}
               </span>
             </h3>
             {eliminated.length === 0 ? (
               <p className="mt-3 text-base text-[#566C87]">
-                {lang === 'de'
-                  ? 'Bisher wurde niemand eliminiert.'
-                  : 'Nobody has been eliminated yet.'}
+                {tr(lang, {
+                  de: 'Bisher wurde niemand eliminiert.',
+                  en: 'Nobody has been eliminated yet.',
+                  fr: 'Personne n’a encore été éliminé.',
+                  ja: 'まだ誰も消失していません。',
+                  it: 'Nessuno è stato ancora eliminato.',
+                  es: 'Nadie ha sido eliminado todavía.',
+                })}
               </p>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2.5">
@@ -164,7 +218,14 @@ export function CrewStatusDrawer({
           {cycleLog.length > 0 && (
             <section className="pixel-box p-5">
               <h3 className="font-display text-lg font-bold text-[#0F2440]">
-                {lang === 'de' ? 'Verlauf' : 'History'}
+                {tr(lang, {
+                  de: 'Verlauf',
+                  en: 'History',
+                  fr: 'Historique',
+                  ja: '履歴',
+                  it: 'Cronologia',
+                  es: 'Historial',
+                })}
               </h3>
               <ul className="mt-3 space-y-2 text-base text-[#2D4360]">
                 {cycleLog.map((entry, idx) => (

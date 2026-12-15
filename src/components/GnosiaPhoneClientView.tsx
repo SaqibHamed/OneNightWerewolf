@@ -32,6 +32,7 @@ import {
 } from '../services/gnosiaRoomService';
 import { Language, RoleId } from '../types/game';
 import { GnosiaRoleIcon, mapCardSelectionToGnosiaIcon } from './GnosiaRoleIcon';
+import { LanguageDropdown } from './LanguageDropdown';
 import { RoleCardArt } from './RoleCardArt';
 
 const GNOSIA_LOGO_SRC = '/images/gnosia-logo.png?v=2';
@@ -45,7 +46,7 @@ const GNOSIA_COLD_SLEEP_BG_SRC = '/assets/aistudio/grafik_f638d4ab.png';
 interface GnosiaPhoneClientViewProps {
   roomId: string;
   lang: Language;
-  onToggleLang: () => void;
+  onSelectLang: (lang: Language) => void;
 }
 
 const CARD_CHOICES: {
@@ -88,7 +89,7 @@ const CARD_CHOICES: {
 export function GnosiaPhoneClientView({
   roomId,
   lang,
-  onToggleLang,
+  onSelectLang,
 }: GnosiaPhoneClientViewProps) {
   const [deviceId] = useState(() => getOrCreateDeviceId());
   const [room, setRoom] = useState<GnosiaRoomDoc | null>(null);
@@ -338,13 +339,12 @@ export function GnosiaPhoneClientView({
         <div className="w-full max-w-md">
           <div className="mb-4 flex items-center justify-between">
             <img src={GNOSIA_LOGO_SRC} alt="Gnosia" className="h-11 w-auto object-contain" />
-            <button
-              type="button"
-              onClick={onToggleLang}
-              className="pixel-btn px-3.5 py-2 text-sm font-bold"
-            >
-              {lang.toUpperCase()}
-            </button>
+            <LanguageDropdown
+              lang={lang}
+              onSelectLang={onSelectLang}
+              variant="compact"
+              tone="gnosia"
+            />
           </div>
 
           {room.playMode === 'DIGITAL' && roomPlayers.length >= 12 ? (
@@ -584,13 +584,12 @@ export function GnosiaPhoneClientView({
             >
               <RefreshCw className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={onToggleLang}
-              className="pixel-btn px-3 py-1.5 text-sm font-bold"
-            >
-              {lang.toUpperCase()}
-            </button>
+            <LanguageDropdown
+              lang={lang}
+              onSelectLang={onSelectLang}
+              variant="compact"
+              tone="gnosia"
+            />
           </div>
         </header>
 

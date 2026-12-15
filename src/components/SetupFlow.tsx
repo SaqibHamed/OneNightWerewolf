@@ -24,6 +24,7 @@ import {
 import { OnwRoomPlayerDoc } from '../services/onwRoomService';
 import { Language, PlayMode, RoleId } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
+import { tr } from '../utils/i18n';
 import { CardLayoutDiagram } from './CardLayoutDiagram';
 import { QrZoomModal } from './QrZoomModal';
 import { RoleCardArt } from './RoleCardArt';
@@ -114,7 +115,7 @@ export function SetupFlow({
           </button>
 
           {guided && (
-            <span className="font-display text-base font-bold text-[#D6B26E] sm:text-xl">
+            <span className="font-display text-base font-bold text-[#FDE68A] drop-shadow-[0_2px_0_rgba(7,12,30,0.92)] sm:text-xl">
               {copy.guidedStepLabel(1, 3)}
             </span>
           )}
@@ -126,7 +127,14 @@ export function SetupFlow({
             {/* 0. Play Mode Toggle: Physical Cards vs Digital Mode (QR) */}
             <div>
               <h2 className="font-display text-xl font-bold text-[#F3EFE6] sm:text-2xl">
-                {lang === 'de' ? 'Spielart wählen' : 'Select Play Mode'}
+                {tr(lang, {
+                  de: 'Spielart wählen',
+                  en: 'Select Play Mode',
+                  fr: 'Choisir le mode de jeu',
+                  ja: 'プレイモードを選択',
+                  it: 'Scegli modalità di gioco',
+                  es: 'Elegir modo de juego',
+                })}
               </h2>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
                 <button
@@ -142,7 +150,14 @@ export function SetupFlow({
                 >
                   <Layers className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <span className="font-display text-lg font-bold leading-tight sm:text-xl">
-                    {lang === 'de' ? 'Mit Karten' : 'Physical Cards'}
+                    {tr(lang, {
+                      de: 'Mit Karten',
+                      en: 'Physical Cards',
+                      fr: 'Cartes physiques',
+                      ja: 'カードで遊ぶ',
+                      it: 'Carte fisiche',
+                      es: 'Cartas físicas',
+                    })}
                   </span>
                 </button>
 
@@ -156,7 +171,14 @@ export function SetupFlow({
                 >
                   <QrCode className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <span className="font-display text-lg font-bold leading-tight sm:text-xl">
-                    {lang === 'de' ? 'Digitalmodus (QR)' : 'Digital Mode (QR)'}
+                    {tr(lang, {
+                      de: 'Digitalmodus (QR)',
+                      en: 'Digital Mode (QR)',
+                      fr: 'Mode numérique (QR)',
+                      ja: 'デジタルモード (QR)',
+                      it: 'Modalità digitale (QR)',
+                      es: 'Modo digital (QR)',
+                    })}
                   </span>
                 </button>
               </div>
@@ -200,7 +222,14 @@ export function SetupFlow({
                 </h2>
                 {guided && (
                   <span className="text-base font-medium text-[#D6B26E] sm:text-lg">
-                    {lang === 'de' ? 'inkl. +8s Geführt' : 'incl. +8s Guided'}
+                    {tr(lang, {
+                      de: 'inkl. +8s Geführt',
+                      en: 'incl. +8s Guided',
+                      fr: 'incl. +8 s guidé',
+                      ja: 'ガイド付き +8秒込み',
+                      it: 'incl. +8s guidato',
+                      es: 'incl. +8s guiado',
+                    })}
                   </span>
                 )}
               </div>
@@ -238,9 +267,14 @@ export function SetupFlow({
 
               {playMode === 'DIGITAL' ? (
                 <p className="mt-3 text-base font-medium text-[#B6C0D2] sm:text-lg">
-                  {lang === 'de'
-                    ? 'Dynamisch für 3–7 Spieler · inkl. 2 Mittelkarten'
-                    : 'Dynamic for 3–7 players · incl. 2 center cards'}
+                  {tr(lang, {
+                    de: 'Dynamisch für 3–7 Spieler · inkl. 2 Mittelkarten',
+                    en: 'Dynamic for 3–7 players · incl. 2 center cards',
+                    fr: 'Dynamique pour 3–7 joueurs · incl. 2 cartes centrales',
+                    ja: '3〜7人に対応・中央カード2枚込み',
+                    it: 'Dinamico per 3–7 giocatori · incl. 2 carte centrali',
+                    es: 'Dinámico para 3–7 jugadores · incl. 2 cartas centrales',
+                  })}
                 </p>
               ) : (
                 <p className="mt-3 text-base font-medium tabular-nums text-[#B6C0D2] sm:text-lg">
@@ -261,9 +295,14 @@ export function SetupFlow({
                   const count = deck.counts[roleId];
                   const displayCount =
                     playMode === 'DIGITAL' && roleId === 'villager'
-                      ? lang === 'de'
-                        ? 'Rest'
-                        : 'Rest'
+                      ? tr(lang, {
+                          de: 'Rest',
+                          en: 'Rest',
+                          fr: 'Reste',
+                          ja: '残り',
+                          it: 'Resto',
+                          es: 'Resto',
+                        })
                       : `${count}×`;
                   return (
                     <button
@@ -289,12 +328,24 @@ export function SetupFlow({
               {playMode === 'DIGITAL' && (
                 <div className="mt-6 border-2 border-[#D6B26E]/35 bg-[#121928] p-4 text-sm leading-relaxed text-[#E2DDD2]">
                   <p className="font-display text-base font-bold text-[#D6B26E]">
-                    {lang === 'de' ? 'Digitalmodus (QR)' : 'Digital Mode (QR)'}
+                    {tr(lang, {
+                      de: 'Digitalmodus (QR)',
+                      en: 'Digital Mode (QR)',
+                      fr: 'Mode numérique (QR)',
+                      ja: 'デジタルモード (QR)',
+                      it: 'Modalità digitale (QR)',
+                      es: 'Modo digital (QR)',
+                    })}
                   </p>
                   <p className="mt-1.5">
-                    {lang === 'de'
-                      ? 'Spieler scannen im nächsten Schritt den QR-Code. Rollen werden automatisch zugelost, Zauberer & Phantomdieb handeln auf dem Handy, abgestimmt wird mobil und am Ende wird die Runde automatisch ausgewertet.'
-                      : 'Players scan the QR code on the next screen. Roles are dealt automatically, Sorcerer & Phantom Thief act on their phones, voting happens on mobile, and the round is evaluated automatically.'}
+                    {tr(lang, {
+                      de: 'Spieler scannen im nächsten Schritt den QR-Code. Rollen werden automatisch zugelost, Zauberer & Phantomdieb handeln auf dem Handy, abgestimmt wird mobil und am Ende wird die Runde automatisch ausgewertet.',
+                      en: 'Players scan the QR code on the next screen. Roles are dealt automatically, Sorcerer & Phantom Thief act on their phones, voting happens on mobile, and the round is evaluated automatically.',
+                      fr: 'Les joueurs scannent le QR code à l’étape suivante. Les rôles sont distribués automatiquement, le Voyant et le Voleur Fantôme agissent sur téléphone, le vote se fait sur mobile et le résultat est calculé automatiquement.',
+                      ja: '次の画面でQRコードをスキャンして参加します。役職は自動配布され、占い師と怪盗はスマホで行動、投票と勝敗判定も自動で行われます。',
+                      it: 'I giocatori scansionano il codice QR nella schermata successiva. I ruoli vengono assegnati automaticamente, Veggente e Ladro Fantasma agiscono da telefono, il voto è mobile e il risultato è automatico.',
+                      es: 'Los jugadores escanean el código QR en el siguiente paso. Los roles se reparten automáticamente, Vidente y Ladrón Fantasma actúan en su teléfono, se vota en móvil y la ronda se evalúa automáticamente.',
+                    })}
                   </p>
                 </div>
               )}
@@ -314,9 +365,14 @@ export function SetupFlow({
           >
             <span>
               {playMode === 'DIGITAL'
-                ? lang === 'de'
-                  ? 'Weiter zum QR-Beitritt & Auslosen'
-                  : 'Continue to QR Lobby & Auto-Deal'
+                ? tr(lang, {
+                    de: 'Weiter zum QR-Beitritt & Auslosen',
+                    en: 'Continue to QR Lobby & Auto-Deal',
+                    fr: 'Continuer vers le salon QR et la distribution',
+                    ja: 'QRロビー・役職配布へ進む',
+                    it: 'Vai alla lobby QR e distribuzione',
+                    es: 'Continuar al lobby QR y reparto',
+                  })
                 : copy.continueToDeal}
             </span>
             <ArrowRight className="h-7 w-7" aria-hidden="true" />
@@ -345,16 +401,26 @@ export function SetupFlow({
             <span>{copy.back}</span>
           </button>
 
-          <span className="inline-flex items-center gap-2 font-display text-base font-bold text-[#D6B26E] sm:text-xl">
+          <span className="inline-flex items-center gap-2 font-display text-base font-bold text-[#FDE68A] drop-shadow-[0_2px_0_rgba(7,12,30,0.92)] sm:text-xl">
             <Smartphone className="h-5 w-5" aria-hidden="true" />
             <span>
               {joinedCount >= 7
-                ? lang === 'de'
-                  ? 'Lobby voll · 7/7 verbunden'
-                  : 'Lobby Full · 7/7 joined'
-                : lang === 'de'
-                ? `Digitalmodus · ${joinedCount} verbunden (max. 7)`
-                : `Digital Mode · ${joinedCount} joined (max 7)`}
+                ? tr(lang, {
+                    de: 'Lobby voll · 7/7 verbunden',
+                    en: 'Lobby Full · 7/7 joined',
+                    fr: 'Salon complet · 7/7 connectés',
+                    ja: 'ロビー満員・7/7 参加済み',
+                    it: 'Lobby piena · 7/7 connessi',
+                    es: 'Sala llena · 7/7 unidos',
+                  })
+                : tr(lang, {
+                    de: `Digitalmodus · ${joinedCount} verbunden (max. 7)`,
+                    en: `Digital Mode · ${joinedCount} joined (max 7)`,
+                    fr: `Mode numérique · ${joinedCount} connectés (max 7)`,
+                    ja: `デジタルモード・${joinedCount}人参加（最大7人）`,
+                    it: `Modalità digitale · ${joinedCount} connessi (max 7)`,
+                    es: `Modo digital · ${joinedCount} unidos (máx. 7)`,
+                  })}
             </span>
           </span>
         </div>
@@ -364,12 +430,24 @@ export function SetupFlow({
           <div className="pixel-box pixel-box-blue flex flex-col items-center justify-between p-6 text-center sm:p-8 md:col-span-5">
             <div>
               <h2 className="font-display text-2xl font-bold text-[#F3EFE6] sm:text-3xl">
-                {lang === 'de' ? 'QR-Code scannen & beitreten' : 'Scan QR Code to Join'}
+                {tr(lang, {
+                  de: 'QR-Code scannen & beitreten',
+                  en: 'Scan QR Code to Join',
+                  fr: 'Scanner le QR code pour rejoindre',
+                  ja: 'QRコードをスキャンして参加',
+                  it: 'Scansiona il codice QR per unirti',
+                  es: 'Escanea el código QR para unirte',
+                })}
               </h2>
               <p className="mt-2 text-base text-[#B6C0D2]">
-                {lang === 'de'
-                  ? 'Jeder Spieler scannt den Code und gibt seinen Namen ein.'
-                  : 'Each player scans the code and enters their name.'}
+                {tr(lang, {
+                  de: 'Jeder Spieler scannt den Code und gibt seinen Namen ein.',
+                  en: 'Each player scans the code and enters their name.',
+                  fr: 'Chaque joueur scanne le code et saisit son nom.',
+                  ja: '各プレイヤーがコードを読み取り、名前を入力します。',
+                  it: 'Ogni giocatore scansiona il codice e inserisce il proprio nome.',
+                  es: 'Cada jugador escanea el código e introduce su nombre.',
+                })}
               </p>
             </div>
 
@@ -378,22 +456,52 @@ export function SetupFlow({
                 <button
                   type="button"
                   onClick={() => setQrZoomOpen(true)}
-                  title={lang === 'de' ? 'QR-Code vergrößern' : 'Enlarge QR code'}
+                  title={tr(lang, {
+                    de: 'QR-Code vergrößern',
+                    en: 'Enlarge QR code',
+                    fr: 'Agrandir le QR code',
+                    ja: 'QRコードを拡大',
+                    it: 'Ingrandisci il codice QR',
+                    es: 'Ampliar el código QR',
+                  })}
                   className="group cursor-zoom-in border-4 border-[#D6B26E] bg-white p-3 transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6B26E]"
                 >
                   <img
                     src={digitalQrDataUrl}
-                    alt={lang === 'de' ? 'QR-Code zum Beitreten' : 'Join QR Code'}
+                    alt={tr(lang, {
+                      de: 'QR-Code zum Beitreten',
+                      en: 'Join QR Code',
+                      fr: 'QR code de participation',
+                      ja: '参加用QRコード',
+                      it: 'Codice QR per unirsi',
+                      es: 'Código QR para unirse',
+                    })}
                     className="h-56 w-56 sm:h-64 sm:w-64"
                   />
                   <span className="mt-2 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#0F2440] group-hover:underline">
                     <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{lang === 'de' ? 'Zum Vergrößern klicken' : 'Click to enlarge'}</span>
+                    <span>
+                      {tr(lang, {
+                        de: 'Zum Vergrößern klicken',
+                        en: 'Click to enlarge',
+                        fr: 'Cliquer pour agrandir',
+                        ja: 'クリックして拡大',
+                        it: 'Clicca per ingrandire',
+                        es: 'Haz clic para ampliar',
+                      })}
+                    </span>
                   </span>
                 </button>
               ) : (
                 <div className="flex h-56 w-56 items-center justify-center border-2 border-[#D6B26E]/40 bg-[#0E1422] text-sm text-[#9AA6BC]">
-                  {lang === 'de' ? 'Erstelle Raum…' : 'Creating room…'}
+                  {tr(lang, {
+                    de: 'Erstelle Raum…',
+                    en: 'Creating room…',
+                    fr: 'Création de la salle…',
+                    ja: 'ルーム作成中…',
+                    it: 'Creazione stanza…',
+                    es: 'Creando sala…',
+                  })}
                 </div>
               )}
 
@@ -406,12 +514,30 @@ export function SetupFlow({
                   {linkCopied ? (
                     <>
                       <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                      <span>{lang === 'de' ? 'Link kopiert!' : 'Link Copied!'}</span>
+                      <span>
+                        {tr(lang, {
+                          de: 'Link kopiert!',
+                          en: 'Link Copied!',
+                          fr: 'Lien copié !',
+                          ja: 'リンクをコピーしました！',
+                          it: 'Link copiato!',
+                          es: '¡Enlace copiado!',
+                        })}
+                      </span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-4 w-4 text-[#D6B26E]" aria-hidden="true" />
-                      <span>{lang === 'de' ? 'Beitritts-Link kopieren' : 'Copy Join Link'}</span>
+                      <span>
+                        {tr(lang, {
+                          de: 'Beitritts-Link kopieren',
+                          en: 'Copy Join Link',
+                          fr: 'Copier le lien d’invitation',
+                          ja: '参加リンクをコピー',
+                          it: 'Copia link di accesso',
+                          es: 'Copiar enlace de acceso',
+                        })}
+                      </span>
                     </>
                   )}
                 </button>
@@ -421,9 +547,14 @@ export function SetupFlow({
             <p className="flex items-center gap-2 border border-[#D6B26E]/30 bg-[#121928] px-4 py-2.5 text-xs text-[#B6C0D2]">
               <RefreshCw className="h-4 w-4 shrink-0 text-[#D6B26E]" aria-hidden="true" />
               <span>
-                {lang === 'de'
-                  ? 'Hinweis für Handys: Falls sich der Status nicht aktualisiert, Seite auf dem Handy kurz neu laden.'
-                  : 'Phone tip: If a phone stops updating, briefly reload the page.'}
+                {tr(lang, {
+                  de: 'Hinweis für Handys: Falls sich der Status nicht aktualisiert, Seite auf dem Handy kurz neu laden.',
+                  en: 'Phone tip: If a phone stops updating, briefly reload the page.',
+                  fr: 'Astuce mobile : si un téléphone ne se met plus à jour, rechargez brièvement la page.',
+                  ja: 'スマホのヒント：画面が更新されない場合は、ページを再読み込みしてください。',
+                  it: 'Suggerimento: se un telefono non si aggiorna, ricarica brevemente la pagina.',
+                  es: 'Consejo móvil: si un teléfono deja de actualizarse, recarga brevemente la página.',
+                })}
               </span>
             </p>
           </div>
@@ -432,16 +563,33 @@ export function SetupFlow({
           <div className="pixel-box pixel-box-gold flex flex-col justify-between p-7 sm:p-9 md:col-span-7">
             <div>
               <h1 className="font-display text-3xl font-bold text-[#F3EFE6] sm:text-4xl">
-                {lang === 'de' ? 'Spieler & Auslosung' : 'Players & Auto-Deal'}
+                {tr(lang, {
+                  de: 'Spieler & Auslosung',
+                  en: 'Players & Auto-Deal',
+                  fr: 'Joueurs & Distribution',
+                  ja: 'プレイヤーと役職配布',
+                  it: 'Giocatori e distribuzione',
+                  es: 'Jugadores y reparto',
+                })}
               </h1>
               <p className="mt-2 text-lg text-[#E2DDD2]">
                 {digitalDealt
-                  ? lang === 'de'
-                    ? 'Rollen wurden automatisch zugelost! Jeder schaut geheim auf sein Handy — alle schließen gleich die Augen.'
-                    : 'Roles dealt automatically! Everyone checks their phone in secret — eyes close when Night starts.'
-                  : lang === 'de'
-                  ? 'Warte bis alle Spieler beigetreten sind und lose dann automatisch die Rollen (inkl. 2 Mittelkarten) aus.'
-                  : 'Wait for players to join, then automatically deal all roles (plus 2 center cards).'}
+                  ? tr(lang, {
+                      de: 'Rollen wurden automatisch zugelost! Jeder schaut geheim auf sein Handy — alle schließen gleich die Augen.',
+                      en: 'Roles dealt automatically! Everyone checks their phone in secret — eyes close when Night starts.',
+                      fr: 'Les rôles ont été distribués ! Chacun consulte son téléphone en secret avant la nuit.',
+                      ja: '役職が自動配布されました！各自スマホで秘密裏に確認し、夜の開始に備えてください。',
+                      it: 'Ruoli distribuiti automaticamente! Ognuno controlla il proprio telefono in segreto prima della Notte.',
+                      es: '¡Roles repartidos automáticamente! Cada uno mira su teléfono en secreto antes de empezar la Noche.',
+                    })
+                  : tr(lang, {
+                      de: 'Warte bis alle Spieler beigetreten sind und lose dann automatisch die Rollen (inkl. 2 Mittelkarten) aus.',
+                      en: 'Wait for players to join, then automatically deal all roles (plus 2 center cards).',
+                      fr: 'Attendez que tous les joueurs rejoignent, puis distribuez automatiquement les rôles (plus 2 cartes centrales).',
+                      ja: '全員の参加を待ってから、役職（中央カード2枚を含む）を自動配布します。',
+                      it: 'Attendi che tutti si uniscano, poi distribuisci automaticamente i ruoli (più 2 carte centrali).',
+                      es: 'Espera a que todos se unan y reparte automáticamente los roles (más 2 cartas centrales).',
+                    })}
               </p>
 
               {/* Live Joined Players Grid */}
@@ -450,24 +598,41 @@ export function SetupFlow({
                   <span className="inline-flex items-center gap-2">
                     <Users className="h-4 w-4" aria-hidden="true" />
                     <span>
-                      {lang === 'de'
-                        ? `Verbundene Spieler (${joinedCount} · max. 7)`
-                        : `Connected Players (${joinedCount} · max 7)`}
+                      {tr(lang, {
+                        de: `Verbundene Spieler (${joinedCount} · max. 7)`,
+                        en: `Connected Players (${joinedCount} · max 7)`,
+                        fr: `Joueurs connectés (${joinedCount} · max 7)`,
+                        ja: `参加中のプレイヤー（${joinedCount}人・最大7人）`,
+                        it: `Giocatori connessi (${joinedCount} · max 7)`,
+                        es: `Jugadores conectados (${joinedCount} · máx. 7)`,
+                      })}
                     </span>
                   </span>
                   {digitalDealt && (
                     <span className="text-emerald-300">
                       {readyCount} / {joinedCount}{' '}
-                      {lang === 'de' ? 'bereit' : 'ready'}
+                      {tr(lang, {
+                        de: 'bereit',
+                        en: 'ready',
+                        fr: 'prêts',
+                        ja: '準備完了',
+                        it: 'pronti',
+                        es: 'listos',
+                      })}
                     </span>
                   )}
                 </div>
 
                 {joinedCount === 0 ? (
                   <div className="mt-3 border-2 border-dashed border-[#D6B26E]/30 bg-[#0E1422] p-6 text-center text-base text-[#9AA6BC]">
-                    {lang === 'de'
-                      ? 'Noch keine Spieler verbunden — scannt den QR-Code links.'
-                      : 'No players joined yet — scan the QR code on the left.'}
+                    {tr(lang, {
+                      de: 'Noch keine Spieler verbunden — scannt den QR-Code links.',
+                      en: 'No players joined yet — scan the QR code on the left.',
+                      fr: 'Aucun joueur connecté — scannez le QR code à gauche.',
+                      ja: 'まだ参加者がいません。左のQRコードをスキャンしてください。',
+                      it: 'Nessun giocatore connesso — scansiona il codice QR a sinistra.',
+                      es: 'Aún no hay jugadores conectados — escanea el código QR de la izquierda.',
+                    })}
                   </div>
                 ) : (
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -504,9 +669,14 @@ export function SetupFlow({
                       aria-hidden="true"
                     />
                     <span>
-                      {lang === 'de'
-                        ? 'Hinweis: 2 Spieler sind nur für Testzwecke gedacht. Für eine reguläre Runde werden mindestens 3 Spieler empfohlen.'
-                        : 'Note: 2 players are for testing only. At least 3 players are recommended for a regular round.'}
+                      {tr(lang, {
+                        de: 'Hinweis: 2 Spieler sind nur für Testzwecke gedacht. Für eine reguläre Runde werden mindestens 3 Spieler empfohlen.',
+                        en: 'Note: 2 players are for testing only. At least 3 players are recommended for a regular round.',
+                        fr: 'Remarque : le mode 2 joueurs est réservé aux tests. Au moins 3 joueurs sont recommandés pour une vraie partie.',
+                        ja: '注：2人プレイはテスト用です。通常のプレイには3人以上を推奨します。',
+                        it: 'Nota: 2 giocatori sono solo per test. Si consigliano almeno 3 giocatori per una partita normale.',
+                        es: 'Nota: 2 jugadores es solo para pruebas. Se recomiendan al menos 3 jugadores para una partida normal.',
+                      })}
                     </span>
                   </div>
                 )}
@@ -514,9 +684,14 @@ export function SetupFlow({
                 {joinedCount >= 2 && (
                   <div className="mt-4 border-t border-[#E5D6B3]/16 pt-3.5">
                     <p className="text-xs font-bold uppercase tracking-wider text-[#9AA6BC]">
-                      {lang === 'de'
-                        ? `Kartenset für ${joinedCount} Spieler (${liveDigitalDeck.totalCards} Karten inkl. 2 Mitte)`
-                        : `Deck for ${joinedCount} players (${liveDigitalDeck.totalCards} cards incl. 2 center)`}
+                      {tr(lang, {
+                        de: `Kartenset für ${joinedCount} Spieler (${liveDigitalDeck.totalCards} Karten inkl. 2 Mitte)`,
+                        en: `Deck for ${joinedCount} players (${liveDigitalDeck.totalCards} cards incl. 2 center)`,
+                        fr: `Paquet pour ${joinedCount} joueurs (${liveDigitalDeck.totalCards} cartes incl. 2 centre)`,
+                        ja: `${joinedCount}人用デッキ（全${liveDigitalDeck.totalCards}枚・中央2枚込み）`,
+                        it: `Mazzo per ${joinedCount} giocatori (${liveDigitalDeck.totalCards} carte incl. 2 centro)`,
+                        es: `Mazo para ${joinedCount} jugadores (${liveDigitalDeck.totalCards} cartas incl. 2 centro)`,
+                      })}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {ROLE_ORDER.map((roleId) => (
@@ -556,16 +731,31 @@ export function SetupFlow({
                   <Shuffle className="h-7 w-7 shrink-0" aria-hidden="true" />
                   <span>
                     {digitalBusy
-                      ? lang === 'de'
-                        ? 'Lose Rollen aus…'
-                        : 'Dealing roles…'
+                      ? tr(lang, {
+                          de: 'Lose Rollen aus…',
+                          en: 'Dealing roles…',
+                          fr: 'Distribution des rôles…',
+                          ja: '役職を配布中…',
+                          it: 'Distribuzione ruoli…',
+                          es: 'Repartiendo roles…',
+                        })
                       : joinedCount < 2
-                      ? lang === 'de'
-                        ? 'Warte auf Spieler in der Lobby…'
-                        : 'Waiting for players in lobby…'
-                      : lang === 'de'
-                      ? `Alle bereit — mit ${joinedCount} Spielern bestätigen & auslosen`
-                      : `Everyone Ready — Confirm & Deal (${joinedCount} Players)`}
+                      ? tr(lang, {
+                          de: 'Warte auf Spieler in der Lobby…',
+                          en: 'Waiting for players in lobby…',
+                          fr: 'En attente de joueurs…',
+                          ja: 'ロビーでプレイヤーを待機中…',
+                          it: 'In attesa dei giocatori…',
+                          es: 'Esperando jugadores en la sala…',
+                        })
+                      : tr(lang, {
+                          de: `Alle bereit — mit ${joinedCount} Spielern bestätigen & auslosen`,
+                          en: `Everyone Ready — Confirm & Deal (${joinedCount} Players)`,
+                          fr: `Tout le monde prêt — Distribuer (${joinedCount} joueurs)`,
+                          ja: `全員準備完了 — ${joinedCount}人で役職を配布`,
+                          it: `Tutti pronti — Conferma e distribuisci (${joinedCount} giocatori)`,
+                          es: `Todos listos — Confirmar y repartir (${joinedCount} jugadores)`,
+                        })}
                   </span>
                 </button>
               ) : (
@@ -590,7 +780,14 @@ export function SetupFlow({
                   >
                     <Shuffle className="h-4 w-4 text-[#D6B26E]" aria-hidden="true" />
                     <span>
-                      {lang === 'de' ? 'Rollen neu auslosen' : 'Re-Deal Roles'}
+                      {tr(lang, {
+                        de: 'Rollen neu auslosen',
+                        en: 'Re-Deal Roles',
+                        fr: 'Redistribuer les rôles',
+                        ja: '役職を再配布する',
+                        it: 'Ridistribuisci i ruoli',
+                        es: 'Volver a repartir roles',
+                      })}
                     </span>
                   </button>
                 </>
@@ -624,7 +821,7 @@ export function SetupFlow({
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             <span>{copy.back}</span>
           </button>
-          <span className="font-display text-lg font-bold text-[#D6B26E] sm:text-xl">
+          <span className="font-display text-lg font-bold text-[#FDE68A] drop-shadow-[0_2px_0_rgba(7,12,30,0.92)] sm:text-xl">
             {copy.guidedStepLabel(3, 3)}
           </span>
         </div>
@@ -634,9 +831,14 @@ export function SetupFlow({
             {copy.guidedStep3Title}
           </h1>
           <p className="mt-5 text-xl leading-relaxed text-[#E2DDD2] sm:text-2xl">
-            {lang === 'de'
-              ? 'Legt das Gerät gut hörbar an den Tisch. Glockenschlag und Stimme führen durch alle 3 Nachtphasen.'
-              : 'Place the device where everyone can hear it. Bell chimes and voice prompts will run all 3 night turns.'}
+            {tr(lang, {
+              de: 'Legt das Gerät gut hörbar an den Tisch. Glockenschlag und Stimme führen durch alle 3 Nachtphasen.',
+              en: 'Place the device where everyone can hear it. Bell chimes and voice prompts will run all 3 night turns.',
+              fr: 'Posez l’appareil de façon à ce que tout le monde l’entende. La cloche et la voix guideront les 3 tours de nuit.',
+              ja: '全員に聞こえる場所に端末を置いてください。鐘の音と音声が3つの夜のフェーズを進行します。',
+              it: 'Posiziona il dispositivo dove tutti possano sentirlo. Campana e voce guideranno tutti e 3 i turni della notte.',
+              es: 'Colocad el dispositivo donde todos puedan oírlo. La campana y la voz guiarán los 3 turnos nocturnos.',
+            })}
           </p>
 
           <p className="mt-7 border-y border-[#E5D6B3]/16 py-5 font-display text-lg font-bold text-[#F3EFE6] sm:text-2xl">
@@ -680,7 +882,7 @@ export function SetupFlow({
         </button>
 
         {guided && (
-          <span className="font-display text-lg font-bold text-[#D6B26E] sm:text-xl">
+          <span className="font-display text-lg font-bold text-[#FDE68A] drop-shadow-[0_2px_0_rgba(7,12,30,0.92)] sm:text-xl">
             {copy.guidedStepLabel(2, 3)}
           </span>
         )}

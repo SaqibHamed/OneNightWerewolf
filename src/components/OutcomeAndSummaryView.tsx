@@ -3,6 +3,7 @@ import { OUTCOME_CONTENT, ROLES, UI_COPY } from '../data/gameData';
 import { OnwDigitalEvaluation, OnwRoomPlayerDoc } from '../services/onwRoomService';
 import { Language, OutcomeType, SessionStats } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
+import { tr } from '../utils/i18n';
 
 interface OutcomeAndSummaryViewProps {
   mode: 'OUTCOME' | 'SUMMARY';
@@ -51,13 +52,18 @@ export function OutcomeAndSummaryView({
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col justify-center px-5 pt-20 pb-8 sm:px-8 lg:px-12">
         <div className="text-center">
-          <h1 className="font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl lg:text-6xl">
+          <h1 className="font-display text-4xl leading-tight text-[#F3EFE6] drop-shadow-[0_3px_0_rgba(7,12,30,0.9)] sm:text-5xl lg:text-6xl">
             {copy.outcomeTitle}
           </h1>
-          <p className="mx-auto mt-4 max-w-3xl text-xl text-[#B6C0D2] sm:text-2xl">
-            {lang === 'de'
-              ? 'Deckt die gewählte Karte auf und wählt das Ergebnis.'
-              : 'Reveal the voted card and choose the round result.'}
+          <p className="mx-auto mt-4 max-w-3xl text-xl font-medium text-[#E2EEF9] drop-shadow-[0_2px_0_rgba(7,12,30,0.88)] sm:text-2xl">
+            {tr(lang, {
+              de: 'Deckt die gewählte Karte auf und wählt das Ergebnis.',
+              en: 'Reveal the voted card and choose the round result.',
+              fr: 'Révélez la carte votée et choisissez le résultat de la manche.',
+              ja: '選ばれたカードを公開し、ラウンドの結果を選択してください。',
+              it: 'Rivela la carta votata e scegli il risultato del round.',
+              es: 'Revelad la carta votada y elegid el resultado de la ronda.',
+            })}
           </p>
         </div>
 
@@ -98,7 +104,14 @@ export function OutcomeAndSummaryView({
                 </div>
 
                 <span className="mt-8 inline-block font-display text-lg text-[#F3EFE6] sm:text-xl">
-                  {lang === 'de' ? 'Auswählen →' : 'Select →'}
+                  {tr(lang, {
+                    de: 'Auswählen →',
+                    en: 'Select →',
+                    fr: 'Choisir →',
+                    ja: '選択 →',
+                    it: 'Seleziona →',
+                    es: 'Elegir →',
+                  })}
                 </span>
               </button>
             );
@@ -148,24 +161,49 @@ export function OutcomeAndSummaryView({
 
           const autoReason =
             digitalEvaluation.outcome === 'WEREWOLVES_DEFEATED'
-              ? lang === 'de'
-                ? `Automatische Auswertung: ${eliminatedSummary} wurde verbannt — ein Werwolf wurde erfolgreich enttarnt!`
-                : `Automatic Evaluation: ${eliminatedSummary} was eliminated — a Werewolf was caught!`
+              ? tr(lang, {
+                  de: `Automatische Auswertung: ${eliminatedSummary} wurde verbannt — ein Werwolf wurde erfolgreich enttarnt!`,
+                  en: `Automatic Evaluation: ${eliminatedSummary} was eliminated — a Werewolf was caught!`,
+                  fr: `Évaluation automatique : ${eliminatedSummary} a été éliminé — un Loup-Garou a été démasqué !`,
+                  ja: `自動判定：${eliminatedSummary}が追放され、人狼を見事に特定しました！`,
+                  it: `Valutazione automatica: ${eliminatedSummary} è stato eliminato — un Lupo Mannaro è stato scoperto!`,
+                  es: `Evaluación automática: ${eliminatedSummary} fue eliminado — ¡un Hombre Lobo fue descubierto!`,
+                })
               : digitalEvaluation.outcome === 'PEACEFUL_VILLAGE'
-              ? lang === 'de'
-                ? 'Automatische Auswertung: Niemand wurde verbannt und beide Werwölfe lagen in der Tischmitte!'
-                : 'Automatic Evaluation: No one was eliminated and both Werewolves were in the center!'
+              ? tr(lang, {
+                  de: 'Automatische Auswertung: Niemand wurde verbannt und beide Werwölfe lagen in der Tischmitte!',
+                  en: 'Automatic Evaluation: No one was eliminated and both Werewolves were in the center!',
+                  fr: 'Évaluation automatique : personne n’a été éliminé et les deux Loups-Garous étaient au centre !',
+                  ja: '自動判定：誰も追放されず、人狼カードは2枚とも中央にありました！',
+                  it: 'Valutazione automatica: nessuno è stato eliminato ed entrambi i Lupi Mannari erano al centro!',
+                  es: 'Evaluación automática: nadie fue eliminado y ambos Hombres Lobo estaban en el centro.',
+                })
               : digitalEvaluation.eliminatedSlotIds.length > 0
               ? digitalEvaluation.noWerewolfAmongPlayers
-                ? lang === 'de'
-                  ? `Automatische Auswertung: ${eliminatedSummary} wurde unschuldig verbannt, obwohl beide Werwölfe in der Mitte lagen!`
-                  : `Automatic Evaluation: ${eliminatedSummary} was wrongly eliminated even though both Werewolves were in the center!`
-                : lang === 'de'
-                ? `Automatische Auswertung: ${eliminatedSummary} wurde verbannt — die Werwölfe blieben unentdeckt!`
-                : `Automatic Evaluation: ${eliminatedSummary} was eliminated — the Werewolves survived!`
-              : lang === 'de'
-              ? 'Automatische Auswertung: Niemand wurde verbannt, obwohl mindestens ein Werwolf unter den Spielern war!'
-              : 'Automatic Evaluation: No one was eliminated while at least one Werewolf was among the players!';
+                ? tr(lang, {
+                    de: `Automatische Auswertung: ${eliminatedSummary} wurde unschuldig verbannt, obwohl beide Werwölfe in der Mitte lagen!`,
+                    en: `Automatic Evaluation: ${eliminatedSummary} was wrongly eliminated even though both Werewolves were in the center!`,
+                    fr: `Évaluation automatique : ${eliminatedSummary} a été éliminé à tort alors que les deux Loups-Garous étaient au centre !`,
+                    ja: `自動判定：人狼は2枚とも中央にあったのに、無実の${eliminatedSummary}が追放されてしまいました！`,
+                    it: `Valutazione automatica: ${eliminatedSummary} è stato eliminato ingiustamente anche se entrambi i Lupi Mannari erano al centro!`,
+                    es: `Evaluación automática: ${eliminatedSummary} fue eliminado injustamente aunque ambos Hombres Lobo estaban en el centro.`,
+                  })
+                : tr(lang, {
+                    de: `Automatische Auswertung: ${eliminatedSummary} wurde verbannt — die Werwölfe blieben unentdeckt!`,
+                    en: `Automatic Evaluation: ${eliminatedSummary} was eliminated — the Werewolves survived!`,
+                    fr: `Évaluation automatique : ${eliminatedSummary} a été éliminé — les Loups-Garous ont survécu !`,
+                    ja: `自動判定：${eliminatedSummary}が追放され、人狼は逃げ切りました！`,
+                    it: `Valutazione automatica: ${eliminatedSummary} è stato eliminato — i Lupi Mannari sono sopravvissuti!`,
+                    es: `Evaluación automática: ${eliminatedSummary} fue eliminado — ¡los Hombres Lobo sobrevivieron!`,
+                  })
+              : tr(lang, {
+                  de: 'Automatische Auswertung: Niemand wurde verbannt, obwohl mindestens ein Werwolf unter den Spielern war!',
+                  en: 'Automatic Evaluation: No one was eliminated while at least one Werewolf was among the players!',
+                  fr: 'Évaluation automatique : personne n’a été éliminé alors qu’au moins un Loup-Garou se cachait parmi les joueurs !',
+                  ja: '自動判定：誰も追放されませんでしたが、プレイヤーの中に人狼が潜んでいました！',
+                  it: 'Valutazione automatica: nessuno è stato eliminato mentre almeno un Lupo Mannaro era tra i giocatori!',
+                  es: 'Evaluación automática: nadie fue eliminado aunque había al menos un Hombre Lobo entre los jugadores.',
+                });
 
           return (
             <p className={`mx-auto mt-4 max-w-3xl text-lg font-bold sm:text-xl ${iconColor}`}>
@@ -184,14 +222,26 @@ export function OutcomeAndSummaryView({
             {/* Left: Who Voted for Whom */}
             <div className="border-2 border-[#E5D6B3]/25 bg-[#0E1422] p-5 sm:p-6">
               <h2 className="font-display text-xl font-bold text-[#D6B26E] sm:text-2xl">
-                {lang === 'de'
-                  ? 'Abstimmung — Wer wählte wen?'
-                  : 'Voting — Who Voted for Whom?'}
+                {tr(lang, {
+                  de: 'Abstimmung — Wer wählte wen?',
+                  en: 'Voting — Who Voted for Whom?',
+                  fr: 'Vote — Qui a voté pour qui ?',
+                  ja: '投票結果 — 誰が誰に投票した？',
+                  it: 'Votazione — Chi ha votato chi?',
+                  es: 'Votación — ¿Quién votó por quién?',
+                })}
               </h2>
 
               {digitalEvaluation.voteDetails.length === 0 ? (
                 <p className="mt-3 text-base text-[#9AA6BC]">
-                  {lang === 'de' ? 'Keine Stimmen abgegeben.' : 'No votes cast.'}
+                  {tr(lang, {
+                    de: 'Keine Stimmen abgegeben.',
+                    en: 'No votes cast.',
+                    fr: 'Aucun vote enregistré.',
+                    ja: '投票がありませんでした。',
+                    it: 'Nessun voto espresso.',
+                    es: 'No se emitieron votos.',
+                  })}
                 </p>
               ) : (
                 <div className="mt-4 space-y-2">
@@ -212,13 +262,25 @@ export function OutcomeAndSummaryView({
                 <div className="mt-4 border-t border-[#E5D6B3]/15 pt-3.5 text-sm text-[#B6C0D2]">
                   {digitalEvaluation.eliminatedSlotIds.length === 0 ? (
                     <span className="font-bold text-emerald-300">
-                      {lang === 'de'
-                        ? 'Ergebnis: Niemand wurde verbannt (Friedliches Dorf / Gleichstand mit je 1 Stimme).'
-                        : 'Result: No one was eliminated (Peaceful Village / 1-vote tie).'}
+                      {tr(lang, {
+                        de: 'Ergebnis: Niemand wurde verbannt (Friedliches Dorf / Gleichstand mit je 1 Stimme).',
+                        en: 'Result: No one was eliminated (Peaceful Village / 1-vote tie).',
+                        fr: 'Résultat : personne n’a été éliminé (Village paisible / égalité à 1 voix).',
+                        ja: '結果：追放者なし（平和村／全員1票同数）。',
+                        it: 'Risultato: nessuno eliminato (Villaggio Pacifico / parità a 1 voto).',
+                        es: 'Resultado: nadie fue eliminado (Aldea Pacífica / empate a 1 voto).',
+                      })}
                     </span>
                   ) : (
                     <span className="font-bold text-[#F2726B]">
-                      {lang === 'de' ? 'Verbannt: ' : 'Eliminated: '}
+                      {tr(lang, {
+                        de: 'Verbannt: ',
+                        en: 'Eliminated: ',
+                        fr: 'Éliminé : ',
+                        ja: '追放：',
+                        it: 'Eliminato: ',
+                        es: 'Eliminado: ',
+                      })}
                       {digitalEvaluation.eliminatedSlotIds
                         .map(
                           (id) =>
@@ -234,9 +296,14 @@ export function OutcomeAndSummaryView({
             {/* Right: Revealed Final Roles (incl. Phantom Thief swap) & Center Cards */}
             <div className="border-2 border-[#E5D6B3]/25 bg-[#0E1422] p-5 sm:p-6">
               <h2 className="font-display text-xl font-bold text-[#D6B26E] sm:text-2xl">
-                {lang === 'de'
-                  ? 'Aufgedeckte Rollen (nach Tausch)'
-                  : 'Revealed Roles (After Swap)'}
+                {tr(lang, {
+                  de: 'Aufgedeckte Rollen (nach Tausch)',
+                  en: 'Revealed Roles (After Swap)',
+                  fr: 'Rôles révélés (après échange)',
+                  ja: '最終役職（交換後）',
+                  it: 'Ruoli rivelati (dopo lo scambio)',
+                  es: 'Roles revelados (tras el intercambio)',
+                })}
               </h2>
 
               <div className="mt-4 space-y-2">
@@ -280,7 +347,14 @@ export function OutcomeAndSummaryView({
               {digitalEvaluation.centerRoles.length > 0 && (
                 <div className="mt-4 border-t border-[#E5D6B3]/15 pt-3.5 text-base text-[#E2DDD2]">
                   <span className="font-bold text-[#D6B26E]">
-                    {lang === 'de' ? '2 Mittelkarten: ' : '2 Center Cards: '}
+                    {tr(lang, {
+                      de: '2 Mittelkarten: ',
+                      en: '2 Center Cards: ',
+                      fr: '2 cartes du centre : ',
+                      ja: '中央カード2枚：',
+                      it: '2 carte centrali: ',
+                      es: '2 cartas centrales: ',
+                    })}
                   </span>
                   {digitalEvaluation.centerRoles
                     .map((r) => ROLES[r].name[lang])

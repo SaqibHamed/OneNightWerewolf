@@ -362,12 +362,12 @@ class AudioEngine {
 
   private initSpeechVoices(): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const allLangs: Language[] = ['de', 'en', 'fr', 'ja', 'it', 'es'];
     try {
       // Trigger initial async voice enumeration on Chrome/Edge/Safari
       const initialVoices = window.speechSynthesis.getVoices();
       if (initialVoices.length > 0) {
-        this.resolveLockedVoice('de', initialVoices);
-        this.resolveLockedVoice('en', initialVoices);
+        allLangs.forEach((l) => this.resolveLockedVoice(l, initialVoices));
       }
       if (!this.voicesListenerBound) {
         this.voicesListenerBound = true;
@@ -375,12 +375,11 @@ class AudioEngine {
           try {
             const loaded = window.speechSynthesis.getVoices();
             if (loaded.length > 0) {
-              if (!this.lockedVoiceUriByLang.de) {
-                this.resolveLockedVoice('de', loaded);
-              }
-              if (!this.lockedVoiceUriByLang.en) {
-                this.resolveLockedVoice('en', loaded);
-              }
+              allLangs.forEach((l) => {
+                if (!this.lockedVoiceUriByLang[l]) {
+                  this.resolveLockedVoice(l, loaded);
+                }
+              });
             }
           } catch {
             // Ignore browser voiceschanged quirks
@@ -419,7 +418,7 @@ class AudioEngine {
       }
     }
 
-    // 2. Strictly filter to voices that match the requested language (never cross DE <-> EN)
+    // 2. Strictly filter to voices that match the requested language
     const langMatches = voices.filter((v) => {
       const norm = this.normalizeVoiceLang(v.lang);
       return norm === lang || norm.startsWith(`${lang}-`);
@@ -431,23 +430,32 @@ class AudioEngine {
     const nonNovelty = langMatches.filter((v) => !noveltyPattern.test(v.name));
     const candidates = nonNovelty.length > 0 ? nonNovelty : langMatches;
 
-    const preferredNames =
-      lang === 'de'
-        ? /katja|anna|petra|helena|markus|hedda|stefan|amala|conrad|vicki|google deutsch/i
-        : /samantha|aria|jenny|zira|guy|daniel|karen|alex|david|google us english|google uk english/i;
+    const preferredPatterns: Record<Language, RegExp> = {
+      de: /katja|anna|petra|helena|markus|hedda|stefan|amala|conrad|vicki|google deutsch/i,
+      en: /samantha|aria|jenny|zira|guy|daniel|karen|alex|david|google us english|google uk english/i,
+      fr: /thomas|amelie|audrey|denise|henri|hortense|paul|julie|google français/i,
+      ja: /kyoko|otoya|haruka|nanami|keita|ayumi|ichiro|sayaka|google 日本語/i,
+      it: /alice|luca|elsa|isabella|diego|cosimo|federica|google italiano/i,
+      es: /monica|jorge|elvira|alvaro|helena|pablo|paulina|google español/i,
+    };
+    const preferredLocales: Record<Language, string[]> = {
+      de: ['de-de'],
+      en: ['en-us', 'en-gb'],
+      fr: ['fr-fr', 'fr-ca'],
+      ja: ['ja-jp'],
+      it: ['it-it'],
+      es: ['es-es', 'es-mx', 'es-us'],
+    };
+
+    const preferredNames = preferredPatterns[lang];
+    const primaryLocales = preferredLocales[lang];
 
     const scoreVoice = (v: SpeechSynthesisVoice): number => {
       const norm = this.normalizeVoiceLang(v.lang);
       let score = 0;
 
-      // Prefer exact primary locale
-      if (lang === 'de') {
-        if (norm === 'de-de') score += 40;
-        else if (norm.startsWith('de-')) score += 15;
-      } else {
-        if (norm === 'en-us' || norm === 'en-gb') score += 40;
-        else if (norm.startsWith('en-')) score += 15;
-      }
+      if (primaryLocales.includes(norm)) score += 40;
+      else if (norm.startsWith(`${lang}-`)) score += 15;
 
       // Prefer reliable local/offline voices so Chrome never swaps speakers mid-intro
       if (v.localService) score += 30;
@@ -565,6 +573,15 @@ class AudioEngine {
 
     this.initSpeechVoices();
 
+    const fallbackLocaleByLang: Record<Language, string> = {
+      de: 'de-DE',
+      en: 'en-US',
+      fr: 'fr-FR',
+      ja: 'ja-JP',
+      it: 'it-IT',
+      es: 'es-ES',
+    };
+
     this.speechStartTimer = window.setTimeout(() => {
       this.speechStartTimer = null;
       if (this.speechGeneration !== generation) return;
@@ -573,7 +590,7 @@ class AudioEngine {
         if (this.speechGeneration !== generation) return;
         try {
           const utterance = new SpeechSynthesisUtterance(text);
-          const fallbackLang = lang === 'de' ? 'de-DE' : 'en-US';
+          const fallbackLang = fallbackLocaleByLang[lang];
           const matchingVoice = this.resolveLockedVoice(lang, voices);
 
           if (matchingVoice) {
@@ -583,7 +600,7 @@ class AudioEngine {
             utterance.lang = fallbackLang;
           }
 
-          utterance.rate = options?.rate ?? (lang === 'de' ? 0.96 : 0.95);
+          utterance.rate = options?.rate ?? (lang === 'ja' ? 0.98 : lang === 'de' ? 0.96 : 0.95);
           utterance.pitch = options?.pitch ?? 1.0;
 
           let finished = false;

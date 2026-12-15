@@ -4,16 +4,18 @@
  */
 
 import QRCode from 'qrcode';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CrewStatusDrawer } from './components/CrewStatusDrawer';
 import { DawnConfirmView } from './components/DawnConfirmView';
 import { DayPhaseView } from './components/DayPhaseView';
 import { FloatingControls } from './components/FloatingControls';
 import { GnosiaModeView } from './components/GnosiaModeView';
 import { GnosiaPhoneClientView } from './components/GnosiaPhoneClientView';
+import { GnosiaTitleBackdrop } from './components/GnosiaTitleBackdrop';
 import { LayoutModal } from './components/LayoutModal';
 import { NightPhaseView } from './components/NightPhaseView';
 import { OnwPhoneClientView } from './components/OnwPhoneClientView';
+import { OnwPixelSkyBackdrop } from './components/OnwPixelSkyBackdrop';
 import { OutcomeAndSummaryView } from './components/OutcomeAndSummaryView';
 import { RoleGuideDrawer } from './components/RoleGuideDrawer';
 import { SetupFlow } from './components/SetupFlow';
@@ -47,6 +49,7 @@ import {
   SessionStats,
 } from './types/game';
 import { audioEngine } from './utils/audioEngine';
+import { detectRegionLanguage, isSupportedLanguage, tr } from './utils/i18n';
 
 const STORAGE_KEY_STATS = 'onw_helper_stats_v1';
 const STORAGE_KEY_PREFS = 'onw_helper_prefs_v2';
@@ -76,18 +79,28 @@ function loadStats(): SessionStats {
 
 function loadPrefs(): {
   lang: Language;
+  langManual: boolean;
   soundEnabled: boolean;
   playerCount: number;
   nightPhaseSeconds: number;
 } {
+  const autoLang = detectRegionLanguage();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY_PREFS);
     if (!raw) {
-      return { lang: 'de', soundEnabled: true, playerCount: 4, nightPhaseSeconds: 10 };
+      return {
+        lang: autoLang,
+        langManual: false,
+        soundEnabled: true,
+        playerCount: 4,
+        nightPhaseSeconds: 10,
+      };
     }
     const parsed = JSON.parse(raw);
+    const hasManualLang = parsed.langManual === true && isSupportedLanguage(parsed.lang);
     return {
-      lang: parsed.lang === 'en' ? 'en' : 'de',
+      lang: hasManualLang ? parsed.lang : autoLang,
+      langManual: hasManualLang,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       playerCount:
         typeof parsed.playerCount === 'number' && parsed.playerCount >= 2 && parsed.playerCount <= 7
@@ -99,7 +112,13 @@ function loadPrefs(): {
           : 10,
     };
   } catch {
-    return { lang: 'de', soundEnabled: true, playerCount: 4, nightPhaseSeconds: 10 };
+    return {
+      lang: autoLang,
+      langManual: false,
+      soundEnabled: true,
+      playerCount: 4,
+      nightPhaseSeconds: 10,
+    };
   }
 }
 
@@ -110,6 +129,7 @@ export default function App() {
   const [screen, setScreen] = useState<GameScreen>('SPLASH');
   const [guidedMode, setGuidedMode] = useState(false);
   const [lang, setLang] = useState<Language>(initialPrefs.lang);
+  const [langManual, setLangManual] = useState<boolean>(initialPrefs.langManual);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(initialPrefs.soundEnabled);
   const [onwPlayMode, setOnwPlayMode] = useState<PlayMode>('PHYSICAL');
   const [playerCount, setPlayerCount] = useState<number>(initialPrefs.playerCount);
@@ -147,6 +167,58 @@ export default function App() {
     null
   );
   const [onwActiveNightStep, setOnwActiveNightStep] = useState<OnwRoomNightStep>('NONE');
+  const [onwDaySkyProgress, setOnwDaySkyProgress] = useState(0);
+  const [onwSkyResetNonce, setOnwSkyResetNonce] = useState(0);
+  const [blackFadeMounted, setBlackFadeMounted] = useState(false);
+  const [blackFadeVisible, setBlackFadeVisible] = useState(false);
+  const fadeTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      fadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      fadeTimersRef.current = [];
+    };
+  }, []);
+
+  const runWithBlackFadeReset = useCallback((action: () => void) => {
+    fadeTimersRef.current.forEach((id) => window.clearTimeout(id));
+    fadeTimersRef.current = [];
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setOnwActiveNightStep('NONE');
+      setOnwDaySkyProgress(0);
+      setOnwSkyResetNonce((prev) => prev + 1);
+      action();
+      return;
+    }
+
+    setBlackFadeMounted(true);
+    // Double rAF guarantees opacity-0 is painted before fading to opacity-100
+    const startTimer = window.setTimeout(() => {
+      setBlackFadeVisible(true);
+    }, 16);
+
+    const swapTimer = window.setTimeout(() => {
+      setOnwActiveNightStep('NONE');
+      setOnwDaySkyProgress(0);
+      setOnwSkyResetNonce((prev) => prev + 1);
+      action();
+    }, 310);
+
+    const fadeInTimer = window.setTimeout(() => {
+      setBlackFadeVisible(false);
+    }, 410);
+
+    const cleanupTimer = window.setTimeout(() => {
+      setBlackFadeMounted(false);
+    }, 760);
+
+    fadeTimersRef.current = [startTimer, swapTimer, fadeInTimer, cleanupTimer];
+  }, []);
 
   // Check if opened via Gnosia Smartphone QR Code link (?room=<roomId>)
   const [phoneRoomId] = useState<string | null>(() => {
@@ -271,9 +343,14 @@ export default function App() {
         setOnwRoomReady(true);
       } catch {
         setOnwDigitalError(
-          lang === 'de'
-            ? 'Digital-Raum konnte nicht erstellt werden. Bitte versuche es erneut.'
-            : 'Could not create digital room. Please try again.'
+          tr(lang, {
+            de: 'Digital-Raum konnte nicht erstellt werden. Bitte versuche es erneut.',
+            en: 'Could not create digital room. Please try again.',
+            fr: 'Impossible de créer la salle numérique. Veuillez réessayer.',
+            ja: 'デジタルルームを作成できませんでした。もう一度お試しください。',
+            it: 'Impossibile creare la stanza digitale. Riprova.',
+            es: 'No se pudo crear la sala digital. Inténtalo de nuevo.',
+          })
         );
       }
     },
@@ -318,9 +395,14 @@ export default function App() {
       });
     } catch {
       setOnwDigitalError(
-        lang === 'de'
-          ? 'Rollen konnten nicht ausgelost werden. Bitte erneut versuchen.'
-          : 'Could not deal roles. Please try again.'
+        tr(lang, {
+          de: 'Rollen konnten nicht ausgelost werden. Bitte erneut versuchen.',
+          en: 'Could not deal roles. Please try again.',
+          fr: 'Impossible de distribuer les rôles. Veuillez réessayer.',
+          ja: '役職を配布できませんでした。もう一度お試しください。',
+          it: 'Impossibile distribuire i ruoli. Riprova.',
+          es: 'No se pudieron repartir los roles. Inténtalo de nuevo.',
+        })
       );
     } finally {
       setOnwDigitalBusy(false);
@@ -341,26 +423,51 @@ export default function App() {
     if (onwPlayMode !== 'DIGITAL' || !onwRoom) return null;
     if (onwActiveNightStep === 'FORTUNE_TELLER') {
       return onwRoom.seerDone
-        ? lang === 'de'
-          ? 'Zauberer hat seine Karte(n) am Handy angesehen ✓'
-          : 'Sorcerer inspected card(s) on phone ✓'
-        : lang === 'de'
-        ? 'Zauberer wählt geheim auf dem Handy…'
-        : 'Sorcerer is choosing secretly on phone…';
+        ? tr(lang, {
+            de: 'Zauberer hat seine Karte(n) am Handy angesehen ✓',
+            en: 'Sorcerer inspected card(s) on phone ✓',
+            fr: 'Le Voyant a consulté sa/ses carte(s) sur téléphone ✓',
+            ja: '占い師がスマホでカードを確認しました ✓',
+            it: 'Il Veggente ha controllato le carte sul telefono ✓',
+            es: 'El Vidente revisó sus cartas en el teléfono ✓',
+          })
+        : tr(lang, {
+            de: 'Zauberer wählt geheim auf dem Handy…',
+            en: 'Sorcerer is choosing secretly on phone…',
+            fr: 'Le Voyant choisit secrètement sur téléphone…',
+            ja: '占い師がスマホで秘密裏に選択中…',
+            it: 'Il Veggente sta scegliendo in segreto sul telefono…',
+            es: 'El Vidente está eligiendo en secreto en el teléfono…',
+          });
     }
     if (onwActiveNightStep === 'WEREWOLF') {
-      return lang === 'de'
-        ? 'Werwölfe sehen ihr Rudel auf dem Handy & halten Blickkontakt.'
-        : 'Werewolves see their pack on phone & make eye contact.';
+      return tr(lang, {
+        de: 'Werwölfe sehen ihr Rudel auf dem Handy & halten Blickkontakt.',
+        en: 'Werewolves see their pack on phone & make eye contact.',
+        fr: 'Les Loups-Garous voient leur meute sur téléphone et se reconnaissent.',
+        ja: '人狼がスマホで仲間を確認し、アイコンタクトをとっています。',
+        it: 'I Lupi Mannari vedono il branco sul telefono e incrociano lo sguardo.',
+        es: 'Los Hombres Lobo ven a su manada en el teléfono y se miran.',
+      });
     }
     if (onwActiveNightStep === 'PHANTOM_THIEF') {
       return onwRoom.thiefActorSlotId > 0
-        ? lang === 'de'
-          ? 'Phantomdieb hat seinen Zug am Handy gespeichert ✓'
-          : 'Phantom Thief saved their move on phone ✓'
-        : lang === 'de'
-        ? 'Phantomdieb führt seinen Zug geheim auf dem Handy aus…'
-        : 'Phantom Thief is acting secretly on phone…';
+        ? tr(lang, {
+            de: 'Phantomdieb hat seinen Zug am Handy gespeichert ✓',
+            en: 'Phantom Thief saved their move on phone ✓',
+            fr: 'Le Voleur Fantôme a enregistré son action sur téléphone ✓',
+            ja: '怪盗がスマホで行動を確定しました ✓',
+            it: 'Il Ladro Fantasma ha salvato la mossa sul telefono ✓',
+            es: 'El Ladrón Fantasma guardó su jugada en el teléfono ✓',
+          })
+        : tr(lang, {
+            de: 'Phantomdieb führt seinen Zug geheim auf dem Handy aus…',
+            en: 'Phantom Thief is acting secretly on phone…',
+            fr: 'Le Voleur Fantôme agit secrètement sur téléphone…',
+            ja: '怪盗がスマホで秘密裏に行動中…',
+            it: 'Il Ladro Fantasma agisce in segreto sul telefono…',
+            es: 'El Ladrón Fantasma actúa en secreto en el teléfono…',
+          });
     }
     return null;
   }, [onwPlayMode, onwRoom, onwActiveNightStep, lang]);
@@ -399,12 +506,17 @@ export default function App() {
     try {
       window.localStorage.setItem(
         STORAGE_KEY_PREFS,
-        JSON.stringify({ lang, soundEnabled, playerCount, nightPhaseSeconds })
+        JSON.stringify({ lang, langManual, soundEnabled, playerCount, nightPhaseSeconds })
       );
     } catch {
       // Ignore storage quota issues
     }
-  }, [lang, soundEnabled, playerCount, nightPhaseSeconds]);
+  }, [lang, langManual, soundEnabled, playerCount, nightPhaseSeconds]);
+
+  const handleSelectLang = useCallback((nextLang: Language) => {
+    setLangManual(true);
+    setLang(nextLang);
+  }, []);
 
   useEffect(() => {
     try {
@@ -417,12 +529,26 @@ export default function App() {
   const handleGoHome = () => {
     audioEngine.stopAllSfx();
     audioEngine.stopSpeech();
-    setCrewStatusOpen(false);
-    setGnosiaCrewActive(false);
-    setGnosiaCanAbort(false);
-    setScreen('SPLASH');
-    setSelectedOutcome(null);
-    setOnwDigitalEvaluation(null);
+    const shouldBlackFade =
+      gameMode === 'ONE_NIGHT' &&
+      screen !== 'SPLASH' &&
+      screen !== 'SETUP' &&
+      screen !== 'DEAL_AND_LAYOUT';
+
+    const resetToSplash = () => {
+      setCrewStatusOpen(false);
+      setGnosiaCrewActive(false);
+      setGnosiaCanAbort(false);
+      setScreen('SPLASH');
+      setSelectedOutcome(null);
+      setOnwDigitalEvaluation(null);
+    };
+
+    if (shouldBlackFade) {
+      runWithBlackFadeReset(resetToSplash);
+    } else {
+      resetToSplash();
+    }
   };
 
   const handleSwitchMode = (nextMode: GameMode) => {
@@ -475,6 +601,7 @@ export default function App() {
   const handleStartNight = () => {
     setRoundNonce((prev) => prev + 1);
     setOnwActiveNightStep('NIGHT_FALL');
+    setOnwDaySkyProgress(0);
     if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
       updateOnwRoom(onwRoomId, { phase: 'NIGHT', nightStep: 'NIGHT_FALL' }).catch(() => {});
     }
@@ -515,25 +642,53 @@ export default function App() {
       outcome: evalResult.outcome,
     }).catch(() => {});
 
+    const listJoiner = tr(lang, {
+      de: ' und ',
+      en: ' and ',
+      fr: ' et ',
+      ja: 'と',
+      it: ' e ',
+      es: ' y ',
+    });
     const eliminatedNames = evalResult.eliminatedSlotIds
       .map((id) => onwPlayers.find((p) => p.slotId === id)?.name ?? `#${id}`)
-      .join(lang === 'de' ? ' und ' : ' and ');
+      .join(listJoiner);
     const spokenOutcome =
       evalResult.outcome === 'WEREWOLVES_DEFEATED'
-        ? lang === 'de'
-          ? `Automatische Auswertung: ${eliminatedNames} wurde verbannt — ein Werwolf wurde enttarnt! Das Dorf gewinnt!`
-          : `Automatic result: ${eliminatedNames} was eliminated — a Werewolf was caught! The Village wins!`
+        ? tr(lang, {
+            de: `Automatische Auswertung: ${eliminatedNames} wurde verbannt — ein Werwolf wurde enttarnt! Das Dorf gewinnt!`,
+            en: `Automatic result: ${eliminatedNames} was eliminated — a Werewolf was caught! The Village wins!`,
+            fr: `Résultat automatique : ${eliminatedNames} a été éliminé — un Loup-Garou a été démasqué ! Le Village gagne !`,
+            ja: `自動判定：${eliminatedNames}が追放され、人狼が見つかりました！村人陣営の勝利です！`,
+            it: `Risultato automatico: ${eliminatedNames} è stato eliminato — un Lupo Mannaro è stato scoperto! Vince il Villaggio!`,
+            es: `Resultado automático: ${eliminatedNames} fue eliminado — ¡un Hombre Lobo fue descubierto! ¡Gana la Aldea!`,
+          })
         : evalResult.outcome === 'PEACEFUL_VILLAGE'
-        ? lang === 'de'
-          ? 'Automatische Auswertung: Niemand wurde verbannt und alle Werwölfe lagen in der Mitte — Friedliches Dorf! Die Menschen gewinnen!'
-          : 'Automatic result: No one was eliminated and both Werewolves were in the center — Peaceful Village! Humans win!'
+        ? tr(lang, {
+            de: 'Automatische Auswertung: Niemand wurde verbannt und alle Werwölfe lagen in der Mitte — Friedliches Dorf! Die Menschen gewinnen!',
+            en: 'Automatic result: No one was eliminated and both Werewolves were in the center — Peaceful Village! Humans win!',
+            fr: 'Résultat automatique : personne n’a été éliminé et les deux Loups-Garous étaient au centre — Village paisible ! Les Humains gagnent !',
+            ja: '自動判定：誰も追放されず、人狼はすべて中央にありました。平和村成立！村人陣営の勝利です！',
+            it: 'Risultato automatico: nessuno è stato eliminato ed entrambi i Lupi Mannari erano al centro — Villaggio Pacifico! Vincono gli Umani!',
+            es: 'Resultado automático: nadie fue eliminado y ambos Hombres Lobo estaban en el centro — ¡Aldea Pacífica! ¡Ganan los Humanos!',
+          })
         : eliminatedNames
-        ? lang === 'de'
-          ? `Automatische Auswertung: ${eliminatedNames} wurde verbannt — kein Werwolf wurde getroffen! Die Werwölfe gewinnen!`
-          : `Automatic result: ${eliminatedNames} was eliminated — no Werewolf was caught! The Werewolves win!`
-        : lang === 'de'
-        ? 'Automatische Auswertung: Niemand wurde verbannt, aber ein Werwolf war unter den Spielern! Die Werwölfe gewinnen!'
-        : 'Automatic result: No one was eliminated, but a Werewolf was among the players! The Werewolves win!';
+        ? tr(lang, {
+            de: `Automatische Auswertung: ${eliminatedNames} wurde verbannt — kein Werwolf wurde getroffen! Die Werwölfe gewinnen!`,
+            en: `Automatic result: ${eliminatedNames} was eliminated — no Werewolf was caught! The Werewolves win!`,
+            fr: `Résultat automatique : ${eliminatedNames} a été éliminé — aucun Loup-Garou n’a été pris ! Les Loups-Garous gagnent !`,
+            ja: `自動判定：${eliminatedNames}が追放されましたが、人狼ではありませんでした！人狼陣営の勝利です！`,
+            it: `Risultato automatico: ${eliminatedNames} è stato eliminato — nessun Lupo Mannaro è stato colpito! Vincono i Lupi Mannari!`,
+            es: `Resultado automático: ${eliminatedNames} fue eliminado — ¡ningún Hombre Lobo fue descubierto! ¡Ganan los Hombres Lobo!`,
+          })
+        : tr(lang, {
+            de: 'Automatische Auswertung: Niemand wurde verbannt, aber ein Werwolf war unter den Spielern! Die Werwölfe gewinnen!',
+            en: 'Automatic result: No one was eliminated, but a Werewolf was among the players! The Werewolves win!',
+            fr: 'Résultat automatique : personne n’a été éliminé, mais un Loup-Garou était parmi les joueurs ! Les Loups-Garous gagnent !',
+            ja: '自動判定：誰も追放されませんでしたが、プレイヤーの中に人狼がいました！人狼陣営の勝利です！',
+            it: 'Risultato automatico: nessuno è stato eliminato, ma c’era un Lupo Mannaro tra i giocatori! Vincono i Lupi Mannari!',
+            es: 'Resultado automático: nadie fue eliminado, pero había un Hombre Lobo entre los jugadores. ¡Ganan los Hombres Lobo!',
+          });
 
     window.setTimeout(() => {
       audioEngine.speak(spokenOutcome, lang, soundEnabled);
@@ -544,46 +699,50 @@ export default function App() {
 
   const handleReplaySamePlayers = () => {
     audioEngine.stopSpeech();
-    setSelectedOutcome(null);
-    setOnwDigitalEvaluation(null);
-    setRoundNonce((prev) => prev + 1);
+    runWithBlackFadeReset(() => {
+      setSelectedOutcome(null);
+      setOnwDigitalEvaluation(null);
+      setRoundNonce((prev) => prev + 1);
 
-    if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
-      const nextRound = Math.min(99, onwRoundNumber + 1);
-      setOnwRoundNumber(nextRound);
-      Promise.all(
-        onwPlayers.map((p) =>
-          updateOnwPlayerByHost(onwRoomId, p.slotId, {
-            initialRole: 'NONE',
-            ready: false,
-          })
+      if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
+        const nextRound = Math.min(99, onwRoundNumber + 1);
+        setOnwRoundNumber(nextRound);
+        Promise.all(
+          onwPlayers.map((p) =>
+            updateOnwPlayerByHost(onwRoomId, p.slotId, {
+              initialRole: 'NONE',
+              ready: false,
+            })
+          )
         )
-      )
-        .then(() =>
-          updateOnwRoom(onwRoomId, {
-            phase: 'LOBBY',
-            nightStep: 'NONE',
-            playerCount: 7,
-            roundNumber: nextRound,
-            centerRoles: [],
-            thiefActorSlotId: 0,
-            thiefSwapSlotId: 0,
-            seerDone: false,
-            outcome: 'NONE',
-          })
-        )
-        .catch(() => {});
-    }
+          .then(() =>
+            updateOnwRoom(onwRoomId, {
+              phase: 'LOBBY',
+              nightStep: 'NONE',
+              playerCount: 7,
+              roundNumber: nextRound,
+              centerRoles: [],
+              thiefActorSlotId: 0,
+              thiefSwapSlotId: 0,
+              seerDone: false,
+              outcome: 'NONE',
+            })
+          )
+          .catch(() => {});
+      }
 
-    setScreen('DEAL_AND_LAYOUT');
+      setScreen('DEAL_AND_LAYOUT');
+    });
   };
 
   const handleChangePlayers = () => {
     audioEngine.stopSpeech();
-    setSelectedOutcome(null);
-    setOnwDigitalEvaluation(null);
-    setRoundNonce((prev) => prev + 1);
-    setScreen('SETUP');
+    runWithBlackFadeReset(() => {
+      setSelectedOutcome(null);
+      setOnwDigitalEvaluation(null);
+      setRoundNonce((prev) => prev + 1);
+      setScreen('SETUP');
+    });
   };
 
   const handleInspectRole = (roleId: RoleId) => {
@@ -597,7 +756,7 @@ export default function App() {
       <GnosiaPhoneClientView
         roomId={phoneRoomId}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'de' ? 'en' : 'de'))}
+        onSelectLang={handleSelectLang}
       />
     );
   }
@@ -608,21 +767,54 @@ export default function App() {
       <OnwPhoneClientView
         roomId={onwPhoneRoomId}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'de' ? 'en' : 'de'))}
+        onSelectLang={handleSelectLang}
       />
     );
   }
 
   const crewAliveCount = gnosiaCrewPlayers.filter((p) => p.status === 'ALIVE').length;
 
+  // Gradual ONW sky timeline: 0.0 (midnight) -> 0.5 (late night) -> 0.64 (dawn) -> 0.70..0.92 (discussion) -> 1.0 (voting / first light sunrise)
+  let onwSkyProgress = 1.0;
+  if (screen === 'SPLASH' || screen === 'SETUP' || screen === 'DEAL_AND_LAYOUT') {
+    onwSkyProgress = 0;
+  } else if (screen === 'NIGHT') {
+    switch (onwActiveNightStep) {
+      case 'NIGHT_FALL':
+        onwSkyProgress = 0.08;
+        break;
+      case 'FORTUNE_TELLER':
+        onwSkyProgress = 0.22;
+        break;
+      case 'WEREWOLF':
+        onwSkyProgress = 0.36;
+        break;
+      case 'PHANTOM_THIEF':
+        onwSkyProgress = 0.5;
+        break;
+      default:
+        onwSkyProgress = 0.54;
+        break;
+    }
+  } else if (screen === 'DAWN_CONFIRM') {
+    onwSkyProgress = 0.64;
+  } else if (screen === 'DAY') {
+    onwSkyProgress = 0.7 + onwDaySkyProgress * 0.3;
+  }
+
   return (
     <div
-      className={`min-h-[100dvh] ${
+      className={`relative min-h-[100dvh] ${
         gameMode === 'GNOSIA'
           ? 'theme-gnosia text-[#0F2440]'
-          : 'bg-[#090D16] text-[#F3EFE6]'
+          : 'bg-[#070C1E] text-[#F3EFE6]'
       }`}
     >
+      {gameMode === 'ONE_NIGHT' && (
+        <OnwPixelSkyBackdrop skyProgress={onwSkyProgress} resetNonce={onwSkyResetNonce} />
+      )}
+      {gameMode === 'GNOSIA' && screen === 'SPLASH' && <GnosiaTitleBackdrop />}
+
       <FloatingControls
         gameMode={gameMode}
         screen={screen}
@@ -654,9 +846,10 @@ export default function App() {
           });
         }}
         onToggleFullscreen={handleToggleFullscreen}
-        onToggleLang={() => setLang((prev) => (prev === 'de' ? 'en' : 'de'))}
+        onSelectLang={handleSelectLang}
       />
 
+      <div className="relative z-10">
       {screen === 'SPLASH' && (
         <SplashScreen
           gameMode={gameMode}
@@ -738,6 +931,7 @@ export default function App() {
           lang={lang}
           soundEnabled={soundEnabled}
           onConfirmStartDay={() => {
+            setOnwDaySkyProgress(0);
             if (onwPlayMode === 'DIGITAL' && onwRoomId && onwRoomReady) {
               updateOnwRoom(onwRoomId, { phase: 'DAY', nightStep: 'NONE' }).catch(() => {});
             }
@@ -758,6 +952,7 @@ export default function App() {
           digitalRoundNumber={onwRoom?.roundNumber ?? onwRoundNumber}
           onStartDigitalVoting={handleStartDigitalVoting}
           onFinalizeDigitalVote={handleFinalizeDigitalVote}
+          onDaySkyProgressChange={setOnwDaySkyProgress}
           onProceedToOutcome={() => setScreen('OUTCOME')}
         />
       )}
@@ -776,6 +971,7 @@ export default function App() {
           onChangePlayers={handleChangePlayers}
         />
       )}
+      </div>
 
       <RoleGuideDrawer
         open={rolesOpen}
@@ -800,6 +996,15 @@ export default function App() {
         lang={lang}
         onClose={() => setLayoutModalOpen(false)}
       />
+
+      {blackFadeMounted && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 z-[100] bg-black transition-opacity duration-300 ease-in-out ${
+            blackFadeVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
     </div>
   );
 }

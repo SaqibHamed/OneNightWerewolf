@@ -4,6 +4,7 @@ import { GUIDED_EXTRA_SECONDS, NIGHT_SEQUENCE, ROLES, UI_COPY } from '../data/ga
 import { OnwRoomNightStep } from '../services/onwRoomService';
 import { Language, PlayMode } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
+import { tr } from '../utils/i18n';
 import { RoleCardArt } from './RoleCardArt';
 
 interface NightPhaseViewProps {
@@ -272,16 +273,26 @@ export function NightPhaseView({
     : 'pixel-box pixel-box-gold';
 
   const heading = isIntermission
-    ? lang === 'de'
-      ? 'Augen schließen'
-      : 'Close Your Eyes'
+    ? tr(lang, {
+        de: 'Augen schließen',
+        en: 'Close Your Eyes',
+        fr: 'Fermez les yeux',
+        ja: '目を閉じてください',
+        it: 'Chiudete gli occhi',
+        es: 'Cerrad los ojos',
+      })
     : currentPhase.title[lang];
 
   const instructionText = isIntermission
     ? currentPhase.spokenEnd[lang] ||
-      (lang === 'de'
-        ? 'Kurze Pause vor der nächsten Phase…'
-        : 'Short pause before the next phase…')
+      tr(lang, {
+        de: 'Kurze Pause vor der nächsten Phase…',
+        en: 'Short pause before the next phase…',
+        fr: 'Courte pause avant la phase suivante…',
+        ja: '次のフェーズまで少しお待ちください…',
+        it: 'Breve pausa prima della fase successiva…',
+        es: 'Breve pausa antes de la siguiente fase…',
+      })
     : guided
     ? currentPhase.actionHint[lang]
     : currentPhase.shortHint[lang];
@@ -313,13 +324,23 @@ export function NightPhaseView({
         <div className="flex flex-col items-center text-center md:col-span-7 md:items-start md:text-left">
           <p className="font-display text-lg text-[#D6B26E] sm:text-xl">
             {isIntermission
-              ? lang === 'de'
-                ? 'Übergang · 5s Pause'
-                : 'Transition · 5s Timeout'
+              ? tr(lang, {
+                  de: 'Übergang · 5s Pause',
+                  en: 'Transition · 5s Timeout',
+                  fr: 'Transition · Pause 5s',
+                  ja: '移行・5秒待機',
+                  it: 'Transizione · Pausa 5s',
+                  es: 'Transición · Pausa 5s',
+                })
               : phaseIndex === 0
-              ? lang === 'de'
-                ? 'Nachtphase'
-                : 'Night Phase'
+              ? tr(lang, {
+                  de: 'Nachtphase',
+                  en: 'Night Phase',
+                  fr: 'Phase de nuit',
+                  ja: '夜のフェーズ',
+                  it: 'Fase Notturna',
+                  es: 'Fase Nocturna',
+                })
               : `${phaseIndex} / 3`}
           </p>
 
@@ -336,9 +357,14 @@ export function NightPhaseView({
               <Smartphone className="h-5 w-5 shrink-0" aria-hidden="true" />
               <span>
                 {digitalStatusNote ??
-                  (lang === 'de'
-                    ? 'Aktion läuft geheim auf dem Handy…'
-                    : 'Action running secretly on phone…')}
+                  tr(lang, {
+                    de: 'Aktion läuft geheim auf dem Handy…',
+                    en: 'Action running secretly on phone…',
+                    fr: 'Action en cours secrètement sur téléphone…',
+                    ja: 'スマホで秘密裏に行動中…',
+                    it: 'Azione in corso in segreto sul telefono…',
+                    es: 'Acción en curso en secreto en el teléfono…',
+                  })}
               </span>
             </div>
           )}

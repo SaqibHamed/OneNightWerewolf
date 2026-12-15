@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { UI_COPY } from '../data/gameData';
 import { GameMode, Language, SessionStats } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
+import { tr } from '../utils/i18n';
 
-const OFFICIAL_STYLE_LOGO_SRC = '/src/assets/images/logo_one_night_werewolf_1797084630394.jpg';
+const OFFICIAL_STYLE_LOGO_SRC = '/assets/aistudio/pic1773549_62a5537f.png';
 const GNOSIA_LOGO_SRC = '/images/gnosia-logo.png?v=2';
 
 interface SplashScreenProps {
@@ -37,7 +38,7 @@ export function SplashScreen({
           <img
             src={GNOSIA_LOGO_SRC}
             alt="Gnosia"
-            className="mx-auto max-h-[40dvh] w-full object-contain drop-shadow-[0_12px_36px_rgba(56,189,248,0.22)]"
+            className="mx-auto max-h-[40dvh] w-full object-contain drop-shadow-[0_10px_28px_rgba(15,36,64,0.12)]"
           />
         </div>
 
@@ -45,9 +46,14 @@ export function SplashScreen({
         <p className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 font-display text-lg font-bold tracking-wide text-[#0F2440] sm:text-2xl">
           <Users className="h-6 w-6 shrink-0 text-[#0284C7]" aria-hidden="true" />
           <span>
-            {lang === 'de'
-              ? '4–8 Spieler (Karten) · 4–12 Spieler (Digitalmodus)'
-              : '4–8 Players (Cards) · 4–12 Players (Digital Mode)'}
+            {tr(lang, {
+              de: '4–8 Spieler (Karten) · 4–12 Spieler (Digitalmodus)',
+              en: '4–8 Players (Cards) · 4–12 Players (Digital Mode)',
+              fr: '4–8 joueurs (Cartes) · 4–12 joueurs (Mode numérique)',
+              ja: '4〜8人（カード） · 4〜12人（デジタルモード）',
+              it: '4–8 giocatori (Carte) · 4–12 giocatori (Digitale)',
+              es: '4–8 jugadores (Cartas) · 4–12 jugadores (Modo digital)',
+            })}
           </span>
         </p>
 
@@ -75,15 +81,14 @@ export function SplashScreen({
 
   return (
     <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] flex-col items-center justify-center px-5 pt-20 pb-8 text-center sm:px-8">
-      {/* Large full-presence One Night Werewolf Logo */}
+      {/* Large full-presence Original One Night Werewolf Pixel Logo */}
       <div className="w-full max-w-4xl">
         {!logoError ? (
           <img
             src={OFFICIAL_STYLE_LOGO_SRC}
-            alt="Akihisa Okui's One Night Werewolf — 一夜人狼"
-            referrerPolicy="no-referrer"
+            alt="Akihisa Okui's One Night Werewolf — ワンナイト人狼"
             onError={() => setLogoError(true)}
-            className="mx-auto max-h-[52dvh] w-full object-contain mix-blend-lighten"
+            className="mx-auto max-h-[46dvh] w-full object-contain [image-rendering:pixelated] drop-shadow-[0_10px_28px_rgba(7,12,30,0.65)]"
           />
         ) : (
           <div className="py-10">
@@ -98,12 +103,17 @@ export function SplashScreen({
       </div>
 
       {/* Supported Player Count */}
-      <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 font-display text-lg font-bold tracking-wide text-[#E2DDD2] sm:text-2xl">
-        <Users className="h-6 w-6 shrink-0 text-[#D6B26E]" aria-hidden="true" />
+      <p className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 font-display text-lg font-bold tracking-wide text-[#F3EFE6] drop-shadow-[0_2px_0_rgba(7,12,30,0.92)] sm:text-2xl">
+        <Users className="h-6 w-6 shrink-0 text-[#FDE68A]" aria-hidden="true" />
         <span>
-          {lang === 'de'
-            ? '3–7 Spieler · Mit Karten & Digitalmodus (QR)'
-            : '3–7 Players · Physical Cards & Digital Mode (QR)'}
+          {tr(lang, {
+            de: '3–7 Spieler · Mit Karten & Digitalmodus (QR)',
+            en: '3–7 Players · Physical Cards & Digital Mode (QR)',
+            fr: '3–7 joueurs · Cartes physiques & Mode numérique (QR)',
+            ja: '3〜7人 · カード＆デジタルモード（QR）',
+            it: '3–7 giocatori · Carte fisiche e Modalità digitale (QR)',
+            es: '3–7 jugadores · Cartas físicas y Modo digital (QR)',
+          })}
         </span>
       </p>
 
@@ -135,14 +145,14 @@ export function SplashScreen({
       </div>
 
       {(stats.roundsPlayed > 0 || !soundEnabled) && (
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-6 text-lg text-[#9AA6BC]">
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-6 text-lg font-semibold text-[#F3EFE6] drop-shadow-[0_2px_0_rgba(7,12,30,0.9)]">
           {stats.roundsPlayed > 0 && (
             <span className="font-display tabular-nums">
               {stats.roundsPlayed} {copy.roundsLabel}
             </span>
           )}
           {!soundEnabled && (
-            <span className="text-[#C93B34]">{copy.soundMutedHint}</span>
+            <span className="text-[#FCA5A5]">{copy.soundMutedHint}</span>
           )}
         </div>
       )}

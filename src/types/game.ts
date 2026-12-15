@@ -1,4 +1,4 @@
-export type Language = 'de' | 'en';
+export type Language = 'de' | 'en' | 'fr' | 'ja' | 'it' | 'es';
 
 export type GameScreen =
   | 'SPLASH'
@@ -23,33 +23,15 @@ export type OutcomeType = 'WEREWOLVES_DEFEATED' | 'WEREWOLVES_WIN' | 'PEACEFUL_V
 export interface RoleDefinition {
   id: RoleId;
   image: string;
-  team: {
-    de: string;
-    en: string;
-  };
+  team: Record<Language, string>;
   teamKey: 'village' | 'werewolf';
   japaneseName: string;
-  name: {
-    de: string;
-    en: string;
-  };
-  subtitle: {
-    de: string;
-    en: string;
-  };
+  name: Record<Language, string>;
+  subtitle: Record<Language, string>;
   nightOrder: number | null;
-  summary: {
-    de: string;
-    en: string;
-  };
-  nightAction: {
-    de: string;
-    en: string;
-  };
-  tip: {
-    de: string;
-    en: string;
-  };
+  summary: Record<Language, string>;
+  nightAction: Record<Language, string>;
+  tip: Record<Language, string>;
 }
 
 export interface DeckComposition {

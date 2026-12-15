@@ -14,6 +14,7 @@ import { UI_COPY } from '../data/gameData';
 import { OnwRoomPlayerDoc, OnwRoomVoteDoc } from '../services/onwRoomService';
 import { Language, PlayMode } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
+import { tr } from '../utils/i18n';
 import { RoleCardArt } from './RoleCardArt';
 
 interface DayPhaseViewProps {
@@ -26,6 +27,7 @@ interface DayPhaseViewProps {
   digitalRoundNumber?: number;
   onStartDigitalVoting?: () => void;
   onFinalizeDigitalVote?: () => void;
+  onDaySkyProgressChange?: (progress: number) => void;
   onProceedToOutcome: () => void;
 }
 
@@ -50,6 +52,7 @@ export function DayPhaseView({
   digitalRoundNumber = 1,
   onStartDigitalVoting,
   onFinalizeDigitalVote,
+  onDaySkyProgressChange,
   onProceedToOutcome,
 }: DayPhaseViewProps) {
   const copy = UI_COPY[lang];
@@ -66,15 +69,32 @@ export function DayPhaseView({
   const roundVotes = digitalVotes.filter((v) => v.roundNumber === digitalRoundNumber);
   const votedSlotIds = new Set(roundVotes.map((v) => v.voterSlotId));
 
+  // Report continuous sky progression during Discussion (0.0 -> 0.72) and Voting/Reveal (1.0 = first light)
+  useEffect(() => {
+    if (!onDaySkyProgressChange) return;
+    if (stage === 'DISCUSSION') {
+      const elapsedRatio =
+        totalDuration > 0 ? Math.max(0, Math.min(1, (totalDuration - timeLeft) / totalDuration)) : 0;
+      onDaySkyProgressChange(elapsedRatio * 0.72);
+    } else {
+      onDaySkyProgressChange(1);
+    }
+  }, [stage, timeLeft, totalDuration, onDaySkyProgressChange]);
+
   // Spoken phase announcement when entering the Day Discussion phase
   useEffect(() => {
     if (stage !== 'DISCUSSION') return;
     audioEngine.playSubPhaseCue(soundEnabledRef.current);
     const timer = window.setTimeout(() => {
       audioEngine.speak(
-        lang === 'de'
-          ? 'Die Diskussionsphase beginnt. Ihr habt 5 Minuten Zeit, den Werwolf zu finden. Niemand darf Karten ansehen!'
-          : 'The discussion phase begins. You have 5 minutes to find the Werewolf. No peeking at cards!',
+        tr(lang, {
+          de: 'Die Diskussionsphase beginnt. Ihr habt 5 Minuten Zeit, den Werwolf zu finden. Niemand darf Karten ansehen!',
+          en: 'The discussion phase begins. You have 5 minutes to find the Werewolf. No peeking at cards!',
+          fr: 'La phase de discussion commence. Vous avez 5 minutes pour trouver le Loup-Garou. Interdiction de regarder les cartes !',
+          ja: '議論フェーズが始まります。5分以内に人狼を見つけ出してください。カードを見てはいけません！',
+          it: 'Inizia la fase di discussione. Avete 5 minuti per trovare il Lupo Mannaro. Vietato sbirciare le carte!',
+          es: 'Comienza la fase de debate. Tenéis 5 minutos para encontrar al Hombre Lobo. ¡Prohibido mirar las cartas!',
+        }),
         lang,
         soundEnabledRef.current
       );
@@ -115,9 +135,14 @@ export function DayPhaseView({
     if (stage !== 'DIGITAL_VOTING') return;
     audioEngine.playBellChime('vote', soundEnabledRef.current);
     audioEngine.speak(
-      lang === 'de'
-        ? 'Die Abstimmung ist eröffnet! Bitte stimmt jetzt geheim auf eurem Handy ab.'
-        : 'Voting is now open! Please cast your secret vote on your phone now.',
+      tr(lang, {
+        de: 'Die Abstimmung ist eröffnet! Bitte stimmt jetzt geheim auf eurem Handy ab.',
+        en: 'Voting is now open! Please cast your secret vote on your phone now.',
+        fr: 'Le vote est ouvert ! Veuillez voter secrètement sur votre téléphone maintenant.',
+        ja: '投票が始まりました！スマホで秘密裏に投票してください。',
+        it: 'La votazione è aperta! Esprimete ora il vostro voto segreto sul telefono.',
+        es: '¡Se abre la votación! Emitid vuestro voto secreto en el teléfono ahora.',
+      }),
       lang,
       soundEnabledRef.current
     );
@@ -142,7 +167,14 @@ export function DayPhaseView({
     if (voteSeconds === 0) {
       audioEngine.playBellChime('vote', soundEnabledRef.current);
       audioEngine.speak(
-        lang === 'de' ? 'Zeigen!' : 'Point!',
+        tr(lang, {
+          de: 'Zeigen!',
+          en: 'Point!',
+          fr: 'Désignez !',
+          ja: '指さしてください！',
+          it: 'Indica!',
+          es: '¡Señalad!',
+        }),
         lang,
         soundEnabledRef.current
       );
@@ -155,9 +187,14 @@ export function DayPhaseView({
     audioEngine.playTick(voteSeconds <= 2, soundEnabledRef.current);
     const spokenCount =
       voteSeconds === VOTE_COUNTDOWN_START
-        ? lang === 'de'
-          ? `Abstimmung! ${voteSeconds}`
-          : `Vote now! ${voteSeconds}`
+        ? tr(lang, {
+            de: `Abstimmung! ${voteSeconds}`,
+            en: `Vote now! ${voteSeconds}`,
+            fr: `Votez ! ${voteSeconds}`,
+            ja: `投票！${voteSeconds}`,
+            it: `Votate! ${voteSeconds}`,
+            es: `¡A votar! ${voteSeconds}`,
+          })
         : String(voteSeconds);
     audioEngine.speak(spokenCount, lang, soundEnabledRef.current);
 
@@ -172,9 +209,14 @@ export function DayPhaseView({
   useEffect(() => {
     if (stage !== 'FLIP_CARDS') return;
     audioEngine.speak(
-      lang === 'de'
-        ? 'Alle Spieler drehen jetzt ihre Karten um!'
-        : 'All players, flip your cards face-up now!',
+      tr(lang, {
+        de: 'Alle Spieler drehen jetzt ihre Karten um!',
+        en: 'All players, flip your cards face-up now!',
+        fr: 'Tous les joueurs retournent maintenant leurs cartes !',
+        ja: '全員、カードを表にしてください！',
+        it: 'Tutti i giocatori girino ora le loro carte!',
+        es: '¡Todos los jugadores, dad la vuelta a vuestras cartas ahora!',
+      }),
       lang,
       soundEnabledRef.current
     );
@@ -220,26 +262,50 @@ export function DayPhaseView({
             <div className="flex items-center gap-3 text-[#D6B26E]">
               <Smartphone className="h-7 w-7" aria-hidden="true" />
               <span className="font-display text-xl font-bold uppercase tracking-wider">
-                {lang === 'de' ? 'Mobile Abstimmung läuft' : 'Mobile Voting Open'}
+                {tr(lang, {
+                  de: 'Mobile Abstimmung läuft',
+                  en: 'Mobile Voting Open',
+                  fr: 'Vote mobile en cours',
+                  ja: 'スマホ投票受付中',
+                  it: 'Votazione mobile aperta',
+                  es: 'Votación móvil abierta',
+                })}
               </span>
             </div>
 
             <span className="font-mono text-2xl font-bold tabular-nums text-[#F3EFE6] sm:text-3xl">
               {roundVotes.length} / {digitalPlayers.length}{' '}
-              {lang === 'de' ? 'Stimmen' : 'Votes'}
+              {tr(lang, {
+                de: 'Stimmen',
+                en: 'Votes',
+                fr: 'Votes',
+                ja: '票',
+                it: 'Voti',
+                es: 'Votos',
+              })}
             </span>
           </div>
 
           <h1 className="mt-4 font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl">
-            {lang === 'de'
-              ? 'Jetzt auf dem Handy abstimmen!'
-              : 'Cast Your Vote on Your Phone!'}
+            {tr(lang, {
+              de: 'Jetzt auf dem Handy abstimmen!',
+              en: 'Cast Your Vote on Your Phone!',
+              fr: 'Votez sur votre téléphone !',
+              ja: 'スマホで投票してください！',
+              it: 'Vota sul tuo telefono!',
+              es: '¡Vota desde tu teléfono!',
+            })}
           </h1>
 
           <p className="mt-3 max-w-3xl text-xl text-[#E2DDD2] sm:text-2xl">
-            {lang === 'de'
-              ? 'Jeder Spieler wählt geheim einen Verdächtigen oder „Friedliches Dorf“. Sobald alle Stimmen eingegangen sind, erfolgt die Auswertung automatisch.'
-              : 'Each player secretly votes for a suspect or “Peaceful Village”. Evaluation runs automatically as soon as all votes arrive.'}
+            {tr(lang, {
+              de: 'Jeder Spieler wählt geheim einen Verdächtigen oder „Friedliches Dorf“. Sobald alle Stimmen eingegangen sind, erfolgt die Auswertung automatisch.',
+              en: 'Each player secretly votes for a suspect or “Peaceful Village”. Evaluation runs automatically as soon as all votes arrive.',
+              fr: 'Chaque joueur vote secrètement pour un suspect ou « Village paisible ». Le résultat s’affiche automatiquement dès que tous ont voté.',
+              ja: '各自スマホで怪しい人、または「平和村」に秘密裏に投票します。全員の投票が揃うと自動で結果が判定されます。',
+              it: 'Ogni giocatore vota in segreto un sospetto o “Villaggio Pacifico”. La valutazione parte automaticamente appena arrivano tutti i voti.',
+              es: 'Cada jugador vota en secreto a un sospechoso o “Aldea Pacífica”. La evaluación se ejecuta automáticamente cuando llegan todos los votos.',
+            })}
           </p>
 
           <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -284,7 +350,14 @@ export function DayPhaseView({
               className="pixel-btn pixel-btn-primary inline-flex min-h-[68px] items-center justify-center gap-3 px-10 py-4 font-display text-xl whitespace-nowrap"
             >
               <span>
-                {lang === 'de' ? 'Abstimmung jetzt auswerten' : 'Evaluate Votes Now'}
+                {tr(lang, {
+                  de: 'Abstimmung jetzt auswerten',
+                  en: 'Evaluate Votes Now',
+                  fr: 'Évaluer les votes maintenant',
+                  ja: '今すぐ投票を集計する',
+                  it: 'Valuta i voti ora',
+                  es: 'Evaluar votos ahora',
+                })}
               </span>
               <ArrowRight className="h-6 w-6" aria-hidden="true" />
             </button>
@@ -307,17 +380,36 @@ export function DayPhaseView({
 
           <div className="flex flex-col items-center text-center md:col-span-7 md:items-start md:text-left">
             <p className="font-display text-lg text-[#D6B26E] sm:text-xl">
-              {lang === 'de' ? 'Auflösung' : 'Reveal'}
+              {tr(lang, {
+                de: 'Auflösung',
+                en: 'Reveal',
+                fr: 'Révélation',
+                ja: '結果公開',
+                it: 'Rivelazione',
+                es: 'Revelación',
+              })}
             </p>
 
             <h1 className="mt-2 font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl lg:text-6xl">
-              {lang === 'de' ? 'Karten umdrehen!' : 'Flip Your Cards!'}
+              {tr(lang, {
+                de: 'Karten umdrehen!',
+                en: 'Flip Your Cards!',
+                fr: 'Retournez vos cartes !',
+                ja: 'カードを表にしてください！',
+                it: 'Girate le carte!',
+                es: '¡Dad la vuelta a las cartas!',
+              })}
             </h1>
 
             <p className="mt-5 max-w-2xl text-xl leading-relaxed text-[#E2DDD2] sm:text-2xl lg:text-3xl">
-              {lang === 'de'
-                ? 'Alle Spieler drehen jetzt ihre Karten um und prüfen, ob ein Werwolf enttarnt wurde — bei Friedlichem Dorf deckt auch die 2 Karten in der Mitte auf.'
-                : 'All players flip their cards face-up now to check who was caught — for Peaceful Village, reveal the 2 center cards too.'}
+              {tr(lang, {
+                de: 'Alle Spieler drehen jetzt ihre Karten um und prüfen, ob ein Werwolf enttarnt wurde — bei Friedlichem Dorf deckt auch die 2 Karten in der Mitte auf.',
+                en: 'All players flip their cards face-up now to check who was caught — for Peaceful Village, reveal the 2 center cards too.',
+                fr: 'Tous les joueurs retournent leurs cartes pour voir qui a été démasqué — pour un Village paisible, révélez aussi les 2 cartes du centre.',
+                ja: '全員カードを表にして誰が人狼だったか確認してください。平和村の場合は中央の2枚も公開します。',
+                it: 'Tutti i giocatori girano le carte per verificare chi è stato scoperto — per il Villaggio Pacifico, rivelate anche le 2 carte centrali.',
+                es: 'Todos los jugadores dan la vuelta a sus cartas para comprobar quién fue atrapado — en Aldea Pacífica, revelad también las 2 cartas del centro.',
+              })}
             </p>
 
             <div className="mt-10 flex w-full flex-wrap items-center justify-center gap-5 md:justify-start">
@@ -339,7 +431,16 @@ export function DayPhaseView({
                 className="pixel-btn inline-flex min-h-[68px] items-center justify-center gap-3 px-7 py-4 text-lg font-bold text-[#F3EFE6] sm:text-xl whitespace-nowrap"
               >
                 <RotateCw className="h-6 w-6 text-[#D6B26E]" aria-hidden="true" />
-                <span>{lang === 'de' ? 'Nochmal abstimmen (5s)' : 'Vote Again (5s)'}</span>
+                <span>
+                  {tr(lang, {
+                    de: 'Nochmal abstimmen (5s)',
+                    en: 'Vote Again (5s)',
+                    fr: 'Revoter (5s)',
+                    ja: 'もう一度投票 (5秒)',
+                    it: 'Vota di nuovo (5s)',
+                    es: 'Votar de nuevo (5s)',
+                  })}
+                </span>
               </button>
             </div>
           </div>
@@ -397,7 +498,16 @@ export function DayPhaseView({
             <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
               {isVoting ? (
                 <span className="font-display text-5xl font-bold text-[#C93B34] sm:text-6xl lg:text-7xl">
-                  {voteSeconds === 0 ? (lang === 'de' ? 'ZEIGEN!' : 'POINT!') : `${voteSeconds}s`}
+                  {voteSeconds === 0
+                    ? tr(lang, {
+                        de: 'ZEIGEN!',
+                        en: 'POINT!',
+                        fr: 'DÉSIGNEZ !',
+                        ja: '指さし！',
+                        it: 'INDICA!',
+                        es: '¡SEÑALAD!',
+                      })
+                    : `${voteSeconds}s`}
                 </span>
               ) : (
                 <>
@@ -406,7 +516,14 @@ export function DayPhaseView({
                   </span>
                   {isPaused && (
                     <span className="mt-2 font-display text-lg text-[#D6B26E]">
-                      {lang === 'de' ? 'Pausiert' : 'Paused'}
+                      {tr(lang, {
+                        de: 'Pausiert',
+                        en: 'Paused',
+                        fr: 'En pause',
+                        ja: '一時停止',
+                        it: 'In pausa',
+                        es: 'En pausa',
+                      })}
                     </span>
                   )}
                 </>
@@ -419,20 +536,35 @@ export function DayPhaseView({
         <div className="flex flex-col items-center text-center md:col-span-7 md:items-start md:text-left">
           <h1 className="font-display text-4xl leading-tight text-[#F3EFE6] sm:text-5xl lg:text-6xl">
             {isVoting
-              ? lang === 'de'
-                ? 'Abstimmung!'
-                : 'Vote Now!'
+              ? tr(lang, {
+                  de: 'Abstimmung!',
+                  en: 'Vote Now!',
+                  fr: 'Votez !',
+                  ja: '投票！',
+                  it: 'Votate!',
+                  es: '¡A votar!',
+                })
               : copy.dayTitle}
           </h1>
 
           <p className="mt-5 max-w-2xl text-xl leading-relaxed text-[#E2DDD2] sm:text-2xl lg:text-3xl">
             {isVoting
-              ? lang === 'de'
-                ? 'Macht euch bereit — bei 0 zeigen alle gleichzeitig auf ihren Verdächtigen!'
-                : 'Get ready — at 0 everyone points simultaneously at their suspect!'
-              : lang === 'de'
-              ? 'Findet gemeinsam den Werwolf. Keine Karten ansehen!'
-              : 'Discuss and find the Werewolf. No peeking at cards!'}
+              ? tr(lang, {
+                  de: 'Macht euch bereit — bei 0 zeigen alle gleichzeitig auf ihren Verdächtigen!',
+                  en: 'Get ready — at 0 everyone points simultaneously at their suspect!',
+                  fr: 'Préparez-vous — à 0, tout le monde désigne son suspect en même temps !',
+                  ja: '準備してください — 0の合図で全員同時に怪しい人を指さします！',
+                  it: 'Preparatevi — allo 0 tutti indicano contemporaneamente il proprio sospetto!',
+                  es: 'Preparaos — ¡al llegar a 0, todos señalan a la vez a su sospechoso!',
+                })
+              : tr(lang, {
+                  de: 'Findet gemeinsam den Werwolf. Keine Karten ansehen!',
+                  en: 'Discuss and find the Werewolf. No peeking at cards!',
+                  fr: 'Discutez pour trouver le Loup-Garou. Ne regardez pas les cartes !',
+                  ja: '話し合って人狼を見つけましょう。カードを見てはいけません！',
+                  it: 'Discutete per trovare il Lupo Mannaro. Non sbirciate le carte!',
+                  es: 'Debatid para encontrar al Hombre Lobo. ¡Sin mirar las cartas!',
+                })}
           </p>
 
           {!isVoting ? (
@@ -445,9 +577,14 @@ export function DayPhaseView({
                 <FastForward className="h-6 w-6" aria-hidden="true" />
                 <span>
                   {playMode === 'DIGITAL'
-                    ? lang === 'de'
-                      ? 'Abstimmung auf Handys starten'
-                      : 'Start Mobile Voting'
+                    ? tr(lang, {
+                        de: 'Abstimmung auf Handys starten',
+                        en: 'Start Mobile Voting',
+                        fr: 'Lancer le vote mobile',
+                        ja: 'スマホ投票を開始',
+                        it: 'Avvia votazione mobile',
+                        es: 'Iniciar votación móvil',
+                      })
                     : copy.btnZeroTime}
                 </span>
               </button>
@@ -490,7 +627,14 @@ export function DayPhaseView({
                 className="pixel-btn inline-flex min-h-[62px] items-center justify-center gap-3 px-8 py-4 text-lg font-bold text-[#E2DDD2] hover:text-[#F3EFE6] sm:text-xl whitespace-nowrap"
               >
                 <span>
-                  {lang === 'de' ? 'Direkt zu Karten umdrehen →' : 'Skip to Flip Cards →'}
+                  {tr(lang, {
+                    de: 'Direkt zu Karten umdrehen →',
+                    en: 'Skip to Flip Cards →',
+                    fr: 'Passer au retournement des cartes →',
+                    ja: 'カード公開へ進む →',
+                    it: 'Vai a girare le carte →',
+                    es: 'Ir a dar la vuelta a las cartas →',
+                  })}
                 </span>
               </button>
             </div>
